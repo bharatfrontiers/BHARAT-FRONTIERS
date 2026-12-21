@@ -1,19 +1,11 @@
 const CATEGORIES = [
   { slug: "research", name: "Research" },
   { slug: "technology", name: "Technology" },
-  { slug: "education", name: "Education" },
-  { slug: "society", name: "Society" },
-  { slug: "culture", name: "Culture" },
   { slug: "technology-innovation", name: "Technology & Innovation" },
-  { slug: "environment", name: "Environment" },
-  { slug: "economy", name: "Economy" },
   { slug: "science", name: "Science" },
+  { slug: "environment", name: "Environment" },
   { slug: "health", name: "Health" },
-  { slug: "india", name: "India" },
-  { slug: "world", name: "World" },
-  { slug: "policy", name: "Policy" },
-  { slug: "business", name: "Business" },
-  { slug: "explainer", name: "Explainers" }
+  { slug: "education", name: "Education" }
 ];
 
 const uid = () => crypto.randomUUID();
@@ -110,7 +102,7 @@ async function runDiscovery(env, scheduledTime) {
       }
       const sources = discovered.data.sources;
       const hosts = new Set(sources.map(s => hostOf(s.url)).filter(Boolean));
-      if (hosts.size < 2) continue;
+      if (!sources.length) continue;
       summary.categories_with_candidates++;
       candidates.push({ category, topic, sources, host_count: hosts.size });
     }
@@ -120,8 +112,7 @@ async function runDiscovery(env, scheduledTime) {
     let freshSources = [];
     for (const candidate of candidates) {
       const unused = await filterNewSources(db, candidate.sources);
-      const unusedHosts = new Set(unused.map(s => hostOf(s.url)).filter(Boolean));
-      if (unusedHosts.size >= 2) {
+      if (unused.length >= 1) {
         chosen = candidate;
         freshSources = unused;
         break;
@@ -132,7 +123,7 @@ async function runDiscovery(env, scheduledTime) {
     if (!chosen) {
       summary.blocked_or_failed.push({
         stage: "selection",
-        reason: "No category produced two trusted, previously unused source hosts. No article was generated."
+        reason: "No category produced a fresh publisher-eligible article source. No article was generated."
       });
     } else {
       const generated = await sitePost(env, "/api/generate-article", {
@@ -250,8 +241,8 @@ async function writeDailyReport(env) {
     blocked_or_failed_count: parsedRuns.reduce((sum, run) => sum + run.blocked_or_failed_count, 0),
     published_by_category: bySection.results || [],
     run_details: parsedRuns,
-    editorial_rule: "NO_VERIFIED_SOURCE_NO_PUBLICATION",
-    note: "Machine evidence screening is not a guarantee of factual accuracy. Review high-impact claims and blocked run details."
+    editorial_rule: "PUBLISHER_ELIGIBLE_AUTO_PUBLICATION_HUMAN_REVIEW",
+    note: "Publisher eligibility is not independent fact verification. Review every automatically published article and correct or unpublish errors promptly."
   };
 
   await db.prepare(
