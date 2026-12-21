@@ -538,7 +538,7 @@ ${evidence}`;
           out.content_html
         ),
         "[]",
-        "verified",
+        "blocked",
         "draft",
         0,
         month,

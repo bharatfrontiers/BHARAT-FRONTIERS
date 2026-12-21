@@ -1016,7 +1016,7 @@
   try{issueData=await fetch('./api/issues').then(r=>r.ok?r.json():Promise.reject()).then(x=>x.issues?.find(i=>i.status==='current')||x.issues?.[0]);}catch(e){issueData=(await fetch('./Data/monthly-issues.json')).then(r=>r.json()).then(x=>x.find(i=>i.status==='current')||x[0]);}
   if(!issueData)return;
   let articles;
-  try{articles=(await fetch('./api/issues?id='+encodeURIComponent(issueData.id)).then(r=>r.json())).articles||[];}catch(e){const all=await fetch('./Data/articles.json').then(r=>r.json());articles=(issueData.articleSlugs||[]).map(sl=>all.find(a=>a.slug===sl)).filter(Boolean);}
+  try{articles=(await fetch('./api/issues?id='+encodeURIComponent(issueData.id)).then(r=>r.json())).articles||[];if(!articles.length)throw Error('No published articles in live issue');}catch(e){const all=await fetch('./Data/articles.json').then(r=>r.json());articles=(issueData.articleSlugs||[]).map(sl=>all.find(a=>a.slug===sl)).filter(Boolean);}
   if(!articles.length)return;
   const bySlug=new Map(articles.map(a=>[a.slug,a]));
   const links=[...document.querySelectorAll('a[href*="Articles/article.html?slug="]')];

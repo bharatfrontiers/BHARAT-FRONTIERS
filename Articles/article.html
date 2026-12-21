@@ -83,7 +83,7 @@ async function load(){
  const a=payload.article;
  document.title=(a.title||'Article')+' — BHARAT FRONTIERS';
  document.querySelector('meta[name="description"]').content=a.summary||'';
- const sources=(a.sources||[]).filter(s=>s.verified!==0);
+ const sources=(a.sources||[]).filter(s=>s && s.url && /^https:\/\//i.test(String(s.url)));
  const moreInfo=Array.isArray(a.more_info)?a.more_info:[];
  const image=a.image?String(a.image):'';
  document.getElementById('article').innerHTML=`
@@ -98,7 +98,16 @@ async function load(){
    ${image?`<figure class="article-hero"><img src="${safeUrl(image)}" alt="${esc(a.title)}"></figure>`:''}
    <article class="article-content">${cleanContent(a.content_html||a.content||'<p>No published article content is available.</p>')}</article>
    <section class="sources-box"><h2>Sources &amp; References</h2>
-     <ol>${sources.map(s=>`<li><span class="source-type">${esc(s.source_type||'verified source')}</span> — <a href="${safeUrl(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title||s.url)}</a>${s.publisher?` — ${esc(s.publisher)}`:''}</li>`).join('')}</ol>
+     ${sources.length
+       ? `<ol>${sources.map(s => `
+         <li>
+           <span class="source-type">${esc(s.source_type || 'publisher source')}</span> —
+           <a href="${safeUrl(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || s.url)}</a>
+           ${s.publisher ? ` — ${esc(s.publisher)}` : ''}
+           ${s.published_at ? ` <span class="source-date">(Published: ${esc(new Date(s.published_at).toLocaleDateString())})</span>` : ''}
+         </li>
+       `).join('')}</ol>`
+       : '<p>No source records are attached to this article. This item requires editorial source review.</p>'}
    </section>
    ${moreInfo.length?`<section class="more-info-box"><h2>For More Info</h2><p>For more information about the topics discussed in this article, please visit these reputed resources:</p><ul>${moreInfo.map(x=>`<li>For more info about <strong>${esc(x.about||x.title||'this topic')}</strong>, <a href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer">please click here</a>.</li>`).join('')}</ul></section>`:''}
    ${payload.related?.length?`<section class="related"><h2>Related Stories</h2><div class="related-grid">${payload.related.map(r=>`<article class="related-card"><div class="meta">${esc(r.section||'')}</div><h3><a href="article.html?slug=${encodeURIComponent(r.slug)}">${esc(r.title)}</a></h3><p>${esc(r.summary||'')}</p><a class="read" href="article.html?slug=${encodeURIComponent(r.slug)}">Read article →</a></article>`).join('')}</div></section>`:''}

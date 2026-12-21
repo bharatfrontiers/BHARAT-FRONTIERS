@@ -129,14 +129,14 @@ No verified source evidence = no article publication.
 </p>
 
 <p>
-The editor gives the monthly command; the agent discovers trusted sources,
-verifies evidence, prepares source-backed article drafts and monthly issue
-material, and allows human review before publication.
+The scheduled agent discovers sources across all approved categories every three hours.
+It publishes only when the claim-evidence and publication gates pass. Admins review
+published stories afterward; unsupported or duplicate candidates remain unpublished.
 </p>
 
 <p>
 <strong>Permanent workflow:</strong>
-Source discovery → Verification → AI drafting → Human review → Approval → Publication
+Scheduled discovery → Evidence verification → AI drafting → Publication gate → Publish → Admin review
 </p>
 
 
@@ -240,13 +240,20 @@ The model must map factual claims to source numbers.
 </section>
 
 
+<section class="card full">
+<h2>4. Scheduled Automation &amp; Daily Editorial Report</h2>
+<p>The separate Cloudflare Worker scans all approved categories every three hours and publishes at most one article per run. The daily report is stored in D1 at 09:00 IST. This panel reads saved reports; it does not activate or deploy the scheduler.</p>
+<button class="btn" onclick="loadEditorialReports()">Load Daily Reports</button>
+<div id="editorialReports"></div>
+</section>
+
 <!-- =========================================================
      MONTHLY PUBLICATION AGENT
      ========================================================= -->
 
 <section class="card full">
 
-<h2>4. Monthly Agent Command</h2>
+<h2>5. Monthly Agent Command</h2>
 
 <p>
 Use this command to prepare a complete monthly batch.
@@ -933,6 +940,39 @@ async function prepareMonthlyIssue(){
 
   }
 
+}
+
+
+async function loadEditorialReports(){
+  const key=saveAdminKey();
+  if(!key) return output("editorialReports","ADMIN_KEY is required.","err");
+  output("editorialReports","Loading saved editorial reports...");
+  try{
+    const response=await fetch(`${API_BASE}/automation-reports?limit=7`,{
+      headers:requestHeaders(key)
+    });
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error||"Could not load editorial reports.");
+    const reports=data.reports||[];
+    if(!reports.length){
+      document.getElementById("editorialReports").innerHTML="<p>No daily reports have been generated yet. The scheduled Worker must be deployed and its daily trigger must run.</p>";
+      return;
+    }
+    document.getElementById("editorialReports").innerHTML=reports.map(row=>{
+      const s=row.summary||{};
+      return `<div class="source">
+        <b>${escapeHtml(s.generated_at||row.generated_at||"Daily report")}</b>
+        <p>Published: ${Number(s.articles_published||0)} · Drafts created: ${Number(s.drafts_created||0)} · Scheduled runs: ${Number(s.scheduled_runs||0)} · Failed runs: ${Number(s.failed_runs||0)}</p>
+        <p>Category scans: ${Number(s.categories_scanned||0)} · Categories with candidates: ${Number(s.categories_with_candidates||0)} · Duplicate candidates skipped: ${Number(s.duplicate_candidates_skipped||0)} · Blocked / failed items: ${Number(s.blocked_or_failed_count||0)}</p>
+        <small>Coverage window: ${escapeHtml(s.period_start||row.period_start||"")} to ${escapeHtml(s.period_end||row.period_end||"")}</small>
+        <details><summary>Published by category</summary><pre>${escapeHtml(JSON.stringify(s.published_by_category||[],null,2))}</pre></details>
+        <details><summary>Scheduled run diagnostics</summary><pre>${escapeHtml(JSON.stringify(s.run_details||[],null,2))}</pre></details>
+        <small>${escapeHtml(s.note||"")}</small>
+      </div>`;
+    }).join("");
+  }catch(error){
+    output("editorialReports",escapeHtml(error.message),"err");
+  }
 }
 
 </script>
