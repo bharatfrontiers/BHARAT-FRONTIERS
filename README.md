@@ -76,7 +76,8 @@ The autonomous-publishing foundation is being introduced on a separate branch. T
 - stores retrieved source excerpts and source-host metadata;
 - requires source markers on each article paragraph;
 - asks an evidence-audit pass to assess each paragraph against its cited excerpts;
-- stores paragraph-to-source mappings in `article_evidence`;
+- stores paragraph-to-source mappings and exact citation marker numbers in `article_evidence`;
+- the publication endpoint checks that every displayed citation marker maps to its corresponding verified source record;
 - blocks publication when mappings are missing, source hosts are not distinct, or a paragraph lacks a passing assessment;
 - invalidates the evidence gate and removes prior mappings when an administrator edits article body content;
 - prevents the ordinary article-edit endpoint from setting an article directly to `published`;
@@ -105,7 +106,7 @@ The scheduled runner is intentionally a separate Cloudflare Worker. Pages Functi
 
 1. Confirm the configured database ID in the Cloudflare dashboard and inspect pending migrations:
    `npx wrangler d1 migrations list bharat-frontiers-db --remote --config automation-worker/wrangler.toml`
-2. Back up the remote D1 database before applying migrations. Then apply all pending migrations, including `0008_claim_level_evidence.sql`, `0009_autonomous_automation.sql`, and `0010_article_audit_log.sql`:
+2. Back up the remote D1 database before applying migrations. Then apply all pending migrations, including `0008_claim_level_evidence.sql`, `0009_autonomous_automation.sql`, `0010_article_audit_log.sql`, and `0011_evidence_source_number.sql`:
    `npx wrangler d1 migrations apply bharat-frontiers-db --remote --config automation-worker/wrangler.toml`
 3. Confirm the Pages project has the `DB` and `AI` bindings and an `ADMIN_KEY` secret. Set the Pages secret through the Cloudflare dashboard or `wrangler pages secret put ADMIN_KEY --project-name bharat-frontiers`.
 4. Set the scheduled Worker secret to the **same secret value** as the Pages `ADMIN_KEY`:
@@ -115,6 +116,6 @@ The scheduled runner is intentionally a separate Cloudflare Worker. Pages Functi
    `npx wrangler deploy --config automation-worker/wrangler.toml`
 7. Confirm the Worker `/health` endpoint, manually inspect the first run, and verify `agent_runs` and `editorial_reports` before treating autonomous publishing as active.
 
-Do not deploy the Worker before applying migrations `0009_autonomous_automation.sql` and `0010_article_audit_log.sql`. The schedule is defined in the Worker config but does not run until that Worker is deployed.
+Do not deploy the Worker before applying migrations `0008_claim_level_evidence.sql` through `0011_evidence_source_number.sql` in order. The schedule is defined in the Worker config but does not run until that Worker is deployed.
 
 **Operational limitation:** this first scheduler scans every category but publishes no more than one article per three-hour cycle. It is not a promise of one article per category per cycle. The trusted-domain allowlist and Google News RSS discovery may return no eligible stories; in that case it deliberately publishes nothing. The current daily report is stored in D1 and exposed to authenticated admins; it is not emailed or pushed as a notification.
