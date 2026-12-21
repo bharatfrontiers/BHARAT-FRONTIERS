@@ -267,6 +267,21 @@ export default {
     if (url.pathname === "/health") {
       return Response.json({ ok: true, service: "bharat-frontiers-automation", schedules: ["0 */3 * * *", "30 3 * * *"] });
     }
+
+    // Manual execution is available only when explicitly enabled in a
+    // non-production environment (the Preview Worker config sets this flag).
+    if (url.pathname === "/run" && request.method === "POST" && env.ALLOW_MANUAL_RUN === "true") {
+      const suppliedKey = request.headers.get("X-Admin-Key") || "";
+      if (!env.ADMIN_KEY || suppliedKey !== env.ADMIN_KEY) {
+        return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+      }
+      if (!env.DB) {
+        return Response.json({ ok: false, error: "D1 binding DB is not configured" }, { status: 500 });
+      }
+      const summary = await runDiscovery(env, Date.now());
+      return Response.json({ ok: true, summary });
+    }
+
     return new Response("Not found", { status: 404 });
   }
 };
