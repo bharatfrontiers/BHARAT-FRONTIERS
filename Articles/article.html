@@ -83,7 +83,7 @@ async function load(){
  const a=payload.article;
  document.title=(a.title||'Article')+' — BHARAT FRONTIERS';
  document.querySelector('meta[name="description"]').content=a.summary||'';
- const sources=(a.sources||[]).filter(s=>s.verified!==0);
+ const sources=(a.sources||[]).filter(s=>s && s.url && /^https:\/\//i.test(String(s.url)));
  const moreInfo=Array.isArray(a.more_info)?a.more_info:[];
  const image=a.image?String(a.image):'';
  document.getElementById('article').innerHTML=`
