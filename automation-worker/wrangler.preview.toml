@@ -3,7 +3,7 @@ main = "src/index.js"
 compatibility_date = "2026-12-21"
 
 [vars]
-SITE_BASE_URL = "https://8241fc39.bharat-frontiers.pages.dev"
+SITE_BASE_URL = "https://automation-autonomous-publis.bharat-frontiers.pages.dev"
 ALLOW_MANUAL_RUN = "true"
 
 [[d1_databases]]
