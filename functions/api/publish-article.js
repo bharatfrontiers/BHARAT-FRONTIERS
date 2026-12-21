@@ -8,7 +8,7 @@ const TRUSTED_HOSTS = [
 ];
 
 function hostOf(value) {
-  try { return new URL(value).hostname.toLowerCase().replace(/^www\\./, ""); }
+  try { return new URL(value).hostname.toLowerCase().replace(/^www\./, ""); }
   catch { return ""; }
 }
 
@@ -42,11 +42,11 @@ export async function onRequestPost(context) {
     return json({ error: "Publication blocked: source gate is not verified." }, 422);
   }
 
-  const paragraphs = [...String(article.content_html || "").matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi)]
+  const paragraphs = [...String(article.content_html || "").matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
     .map((match, index) => ({
       paragraph_no: index + 1,
       html: match[1],
-      markers: [...new Set([...match[1].matchAll(/\\[(\\d+)\\]/g)].map(m => Number(m[1])))]
+      markers: [...new Set([...match[1].matchAll(/\[(\d+)\]/g)].map(m => Number(m[1])))]
     }))
     .filter(p => p.html.replace(/<[^>]+>/g, " ").trim());
 
