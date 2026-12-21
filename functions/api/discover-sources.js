@@ -183,49 +183,75 @@ async function inspect(url) {
 }
 
 async function discoverGoogleNews(topic) {
-
   const feed =
     `https://news.google.com/rss/search?q=${
       encodeURIComponent(topic + " India")
     }&hl=en-IN&gl=IN&ceid=IN:en`;
 
-  try {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15_000);
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+  try {
     const response = await fetch(feed, {
       signal: controller.signal,
       headers: {
-        "User-Agent":
-          "BHARAT-FRONTIERS/1.0"
+        "User-Agent": "Mozilla/5.0 (compatible; BHARAT-FRONTIERS/1.0)"
       }
     });
 
     if (!response.ok) {
-      clearTimeout(timer);
-      return [];
+      return {
+        links: [],
+        diagnostic: {
+          status: "http_error",
+          http_status: response.status
+        }
+      };
     }
+
     const declaredLength = Number(response.headers.get("content-length") || 0);
     if (declaredLength > 1_000_000) {
-      clearTimeout(timer);
-      return [];
+      return {
+        links: [],
+        diagnostic: { status: "response_too_large", declared_bytes: declaredLength }
+      };
     }
+
     const xml = await response.text();
-    clearTimeout(timer);
-    if (xml.length > 1_000_000) return [];
+    if (xml.length > 1_000_000) {
+      return {
+        links: [],
+        diagnostic: { status: "response_too_large", response_chars: xml.length }
+      };
+    }
 
     const links = [
       ...xml.matchAll(
-        /<item>[\s\S]*?<link>([\s\S]*?)<\/link>[\s\S]*?<\/item>/gi
+        /<item\\b[^>]*>[\\s\\S]*?<link\\b[^>]*>([\\s\\S]*?)<\\/link>[\\s\\S]*?<\\/item>/gi
       )
     ]
       .map(match => decodeXml(match[1]).trim())
       .filter(Boolean);
 
-    return links;
-
-  } catch {
-    return [];
+    return {
+      links,
+      diagnostic: {
+        status: links.length ? "ok" : "rss_parse_empty",
+        http_status: response.status,
+        response_chars: xml.length,
+        parsed_link_count: links.length
+      }
+    };
+  } catch (error) {
+    return {
+      links: [],
+      diagnostic: {
+        status: controller.signal.aborted ? "timeout" : "fetch_error",
+        error_name: String(error?.name || "Error").slice(0, 40)
+      }
+    };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -258,13 +284,12 @@ export async function onRequestPost(context) {
 
   let candidates = urls.filter(Boolean);
 
+  let feedDiagnostic = { status: "not_requested" };
+
   if (topic) {
-
-    const discovered =
-      await discoverGoogleNews(topic);
-
-    candidates.push(...discovered);
-
+    const discovered = await discoverGoogleNews(topic);
+    candidates.push(...discovered.links);
+    feedDiagnostic = discovered.diagnostic;
   }
 
   const uniqueCandidates = [
@@ -289,6 +314,7 @@ export async function onRequestPost(context) {
     candidate_count: uniqueCandidates.length,
     inspected_count: inspectedCount,
     rejected_count: inspectedCount - sources.length,
+    feed_diagnostic: feedDiagnostic,
     sources: sources.slice(0, 8),
     message: sources.length
       ? "Publisher-eligible source candidates returned; independent claim verification has not been performed."
