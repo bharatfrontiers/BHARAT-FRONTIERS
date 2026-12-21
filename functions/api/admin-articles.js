@@ -5,6 +5,13 @@ export async function onRequestGet(context) {
   if (!auth.ok) return auth.response;
   if (!context.env.DB) return json({ error: "D1 database binding DB is not configured." }, 503);
 
+  const slug = String(new URL(context.request.url).searchParams.get("slug") || "").trim();
+  if (slug) {
+    const article = await context.env.DB.prepare("SELECT * FROM articles WHERE slug=? LIMIT 1").bind(slug).first();
+    if (!article) return json({ error: "Article not found" }, 404);
+    const sources = await context.env.DB.prepare("SELECT title,publisher,url,published_at,retrieved_at,source_type,verified FROM sources WHERE article_id=? ORDER BY retrieved_at").bind(article.id).all();
+    return json({ ok: true, article, sources: sources.results || [] });
+  }
   const requested = String(new URL(context.request.url).searchParams.get("status") || "").trim();
   const allowed = ["draft", "review", "approved", "published", "archived"];
   if (requested && !allowed.includes(requested)) {
