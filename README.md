@@ -8,33 +8,27 @@
 
 ## Source-integrity rule
 
-**NO VERIFIED SOURCE = NO PUBLICATION.**
+**NO TRUSTED PUBLISHER-ELIGIBLE SOURCE = NO PUBLICATION.**
 
-The publication agent must:
-- discover or accept candidate sources;
-- verify that the final URL is reachable;
-- verify that the final domain belongs to an approved/reputable source class;
-- retrieve source evidence;
-- generate only claims supported by the retrieved evidence;
-- attach source markers and a Sources & References section;
-- provide a **For More Info** section with direct links to reputed resources;
-- block the article when the evidence is insufficient.
+The publishing workflow must:
+- discover candidate sources from news feeds;
+- resolve the final article URL and validate its HTTPS publisher host against the approved allowlist;
+- retrieve source material using bounded, redirect-checked requests;
+- generate an original summary from the supplied source material;
+- preserve attribution and source links, with source markers on factual paragraphs;
+- avoid reproducing source articles wholesale or inventing unsupported facts, numbers, quotations, events, dates, or references.
 
-The system must never fill gaps with invented facts, numbers, quotations, events, dates or references.
+Publisher eligibility is a source-quality filter, not independent fact verification. Articles published through this path must not be described as independently verified. Human review after publication remains necessary.
 
-## Monthly editor command
+## Automated publishing workflow
 
-The intended workflow is:
-
-Editor command
-→ discover current sources
-→ verify sources
-→ generate article drafts
-→ generate one optional article image
-→ build monthly issue material
-→ editorial review/edit
-→ approve
-→ publish
+Scheduled Worker
+→ scan the configured categories
+→ discover and screen trusted-publisher sources
+→ generate an original attributed article
+→ publish when structural and publisher-eligibility checks pass
+→ assemble/update the current monthly issue
+→ human editorial review and correction after publication
 
 The editor can edit the generated material before publication.
 
@@ -68,24 +62,19 @@ For local bindings, Wrangler supports D1 and AI flags, e.g. `--d1 DB=<DATABASE_I
 The Pages and scheduled-Worker Wrangler configurations currently contain the same D1 database ID (`c161da05-6866-4c0a-91e4-39b4885c3a0b`). This value is configured in source control but has not been independently verified against the active Cloudflare account in this implementation session. Confirm that the database exists and that the Pages project has the matching `DB`, `AI`, and `ADMIN_KEY` bindings/secrets before deployment. Do not claim the live AI workflow is active until those bindings have been tested.
 
 
-## Evidence gate implementation status
+## Publisher-eligibility publication implementation status
 
-The autonomous-publishing foundation is being introduced on a separate branch. The claim-evidence workflow now:
+The autonomous-publishing branch implements a publisher-eligibility workflow:
 
-- re-fetches candidate source URLs and validates the final redirect host against the trusted-domain allowlist;
-- stores retrieved source excerpts and source-host metadata;
-- requires source markers on each article paragraph;
-- asks an evidence-audit pass to assess each paragraph against its cited excerpts;
-- stores paragraph-to-source mappings and exact citation marker numbers in `article_evidence`;
-- the publication endpoint checks that every displayed citation marker maps to its corresponding verified source record;
-- blocks publication when mappings are missing, source hosts are not distinct, or a paragraph lacks a passing assessment;
-- invalidates the evidence gate and removes prior mappings when an administrator edits article body content;
-- prevents the ordinary article-edit endpoint from setting an article directly to `published`;
-- records content/metadata edits and emergency unpublishing in `article_audit_log`, with an authenticated audit-history endpoint.
+- resolves candidate URLs and checks the final HTTPS host against the trusted-source allowlist;
+- retrieves source excerpts with bounded requests and redirect validation;
+- stores source-host metadata and source excerpts;
+- generates original article text with paragraph-level source markers;
+- requires structural checks, a trusted publisher source record, matching host metadata, and a sufficiently long retrieved excerpt before publication;
+- records the publication basis as `publisher_eligible` and leaves the source's independent-verification flag unset;
+- includes publisher-eligible articles in public article and monthly-issue retrieval paths.
 
-**Important limitation:** automated language-model evidence assessment is a screening control, not proof of factual truth or source independence. Two different domains may repeat the same underlying report. High-impact, medical, legal, safety, election, or conflict claims require stronger primary-source corroboration and/or editorial escalation. A passing machine check must not be described as a guarantee of correctness.
-
-Monthly batch generation currently creates drafts with a blocked source gate. It does not bypass the claim-level evidence workflow.
+**Important limitation:** this workflow does not perform independent claim-level verification or establish factual truth. It screens source provenance and article structure. Do not label publisher-eligible articles as independently verified. Human review after publication is required, with prompt correction or unpublishing if errors are found.
 
 ## Deployment status
 
@@ -93,14 +82,18 @@ This branch is implementation work only. The production site has not been change
 
 ## Scheduled autonomous publishing (separate Worker)
 
-The scheduled runner is intentionally a separate Cloudflare Worker. Pages Functions do not receive the Worker Cron Trigger event directly.
+The scheduled runner is a separate Cloudflare Worker because Pages Functions do not receive Worker Cron Trigger events directly.
 
-- Every three hours (`0 */3 * * *`, UTC), it discovers sources across all 15 approved categories.
-- It generates **at most one article per run** to constrain volume and AI spend.
-- It removes source URLs already attached to existing articles before generation.
-- It calls the existing article-generation evidence gate, then the publication endpoint. A failed gate leaves the article unpublished.
-- The daily editorial report is generated at 03:30 UTC (09:00 India Standard Time) and stored in `editorial_reports`.
-- Reports are available through authenticated `GET /api/automation-reports` using the existing `X-Admin-Key` header.
+- The configured discovery schedule is every three hours (`0 */3 * * *`, UTC).
+- The configured daily editorial report schedule is 03:30 UTC (09:00 India Standard Time); reports are stored in `editorial_reports`.
+- The Worker currently scans **7 categories**: Research, Technology, Technology & Innovation, Science, Environment, Health, and Education.
+- It generates and publishes at most one article per discovery run to constrain volume and AI spend.
+- It skips source URLs already present in the sources table.
+- It calls the article-generation endpoint and then the publisher-eligibility publication endpoint. A failed structural or publisher-eligibility check leaves the article unpublished.
+- After successful publication, it requests monthly issue assembly.
+- Reports are available through authenticated `GET /api/automation-reports` using the `X-Admin-Key` header.
+
+The cron expressions in configuration are not proof that the Worker is deployed or that cron executions have occurred.
 
 ### Deployment prerequisites — not yet activated
 
