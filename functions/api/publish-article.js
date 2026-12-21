@@ -5,6 +5,7 @@ const TRUSTED_HOSTS = [
   "niti.gov.in","education.gov.in","dos.gov.in","drdo.gov.in","csir.res.in",
   "iisc.ac.in","iit.ac.in","who.int","un.org","worldbank.org","oecd.org",
   "wto.org","nature.com","science.org","ieee.org","acm.org",
+  "indianexpress.com","thehindu.com","business-standard.com","livemint.com","hindustantimes.com","indiatoday.in","news18.com",
   "reuters.com","apnews.com","bbc.com","bbc.co.uk","afp.com","ptinews.com","pti.in","npr.org","dw.com",
   "sciencedirect.com","cell.com","springer.com","link.springer.com","plos.org","bmj.com",
   "thelancet.com","nejm.org","jamanetwork.com","academic.oup.com","onlinelibrary.wiley.com",
