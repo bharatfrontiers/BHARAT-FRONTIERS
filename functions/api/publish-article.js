@@ -73,7 +73,7 @@ export async function onRequestPost(context) {
   }
 
   const evidence = await context.env.DB.prepare(
-    `SELECT e.paragraph_no,e.source_id,e.claim_excerpt
+    `SELECT e.paragraph_no,e.source_id,e.source_number,e.claim_excerpt
      FROM article_evidence e
      JOIN sources s ON s.id=e.source_id AND s.article_id=e.article_id AND s.verified=1
      WHERE e.article_id=?`
@@ -90,14 +90,29 @@ export async function onRequestPost(context) {
     }
 
     const mappings = evidenceRows.filter(row => Number(row.paragraph_no) === paragraph.paragraph_no);
-    if (mappings.length < paragraph.markers.length ||
-        mappings.some(row => !sourceById.has(row.source_id) || !String(row.claim_excerpt || "").trim())) {
+    const exactMappings = new Map();
+    for (const mapping of mappings) {
+      const number = Number(mapping.source_number);
+      if (exactMappings.has(number)) {
+        return json({
+          error: "Publication blocked: a citation marker has duplicate evidence mappings.",
+          paragraph: paragraph.paragraph_no,
+          source_number: number
+        }, 422);
+      }
+      exactMappings.set(number, mapping);
+    }
+    if (exactMappings.size !== paragraph.markers.length ||
+        paragraph.markers.some(number => {
+          const mapping = exactMappings.get(number);
+          return !mapping || !sourceById.has(mapping.source_id) || !String(mapping.claim_excerpt || "").trim();
+        })) {
       return json({
-        error: "Publication blocked: paragraph-level evidence mappings do not cover all cited references.",
+        error: "Publication blocked: every citation marker must map to its exact verified source record and a non-empty claim excerpt.",
         paragraph: paragraph.paragraph_no
       }, 422);
     }
-    for (const mapping of mappings) mappedHosts.add(sourceById.get(mapping.source_id).host);
+    for (const mapping of exactMappings.values()) mappedHosts.add(sourceById.get(mapping.source_id).host);
   }
 
   if (mappedHosts.size < 2) {
