@@ -5,6 +5,7 @@ import {
   requireAdmin,
   parseJsonFromModel
 } from "./_utils.js";
+import { fetchTrustedHtml } from "./_source-fetch.js";
 
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 const TRUSTED = [
@@ -12,7 +13,11 @@ const TRUSTED = [
   "pib.gov.in", "niti.gov.in", "education.gov.in", "dos.gov.in",
   "drdo.gov.in", "csir.res.in", "iisc.ac.in", "iit.ac.in",
   "who.int", "un.org", "worldbank.org", "oecd.org", "wto.org",
-  "nature.com", "science.org", "ieee.org", "acm.org"
+  "nature.com", "science.org", "ieee.org", "acm.org",
+  "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "afp.com", "ptinews.com", "pti.in", "npr.org", "dw.com",
+  "sciencedirect.com", "cell.com", "springer.com", "link.springer.com", "plos.org", "bmj.com",
+  "thelancet.com", "nejm.org", "jamanetwork.com", "academic.oup.com", "onlinelibrary.wiley.com",
+  "tandfonline.com", "frontiersin.org", "mdpi.com", "cambridge.org"
 ];
 
 const uid = () => crypto.randomUUID();
@@ -54,47 +59,34 @@ function extractParagraphs(html) {
 }
 
 async function retrieveSource(url) {
-  const valid = safeUrl(url);
-  if (!valid) return null;
-  try {
-    const response = await fetch(valid, {
-      redirect: "follow",
-      headers: { "User-Agent": "BHARAT-FRONTIERS/1.0 evidence-checker" }
-    });
-    if (!response.ok) return null;
-    const finalUrl = safeUrl(response.url || valid);
-    if (!finalUrl) return null;
-    const sourceHost = hostOf(finalUrl);
-    if (!trustedHost(sourceHost)) return null;
-    const contentType = (response.headers.get("content-type") || "").toLowerCase();
-    if (!contentType.includes("text/html")) return null;
-    const html = await response.text();
-    const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || finalUrl)
-      .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    const excerpt = html
-      .replace(/<script[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style[\s\S]*?<\/style>/gi, " ")
-      .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;/gi, " ")
-      .replace(/&amp;/gi, "&")
-      .replace(/&quot;/gi, '"')
-      .replace(/&#39;/gi, "'")
-      .replace(/\s+/g, " ").trim().slice(0, 14000);
-    if (excerpt.length < 500) return null;
-    return {
-      title,
-      url: finalUrl,
-      publisher: sourceHost,
-      source_host: sourceHost,
-      source_type: "trusted-web",
-      excerpt,
-      retrieved_at: new Date().toISOString(),
-      verified: 1
-    };
-  } catch {
-    return null;
-  }
+  const fetched = await fetchTrustedHtml(url, { allowlist: TRUSTED, maxBytes: 1_000_000, timeoutMs: 9_000 });
+  if (!fetched) return null;
+  const finalUrl = fetched.url;
+  const sourceHost = fetched.host;
+  const html = fetched.body;
+  const title = (html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || finalUrl)
+    .replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim();
+  const excerpt = html
+    .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
+    .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<noscript[\\s\\S]*?<\\/noscript>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\\s+/g, " ").trim().slice(0, 14000);
+  if (excerpt.length < 500) return null;
+  return {
+    title,
+    url: finalUrl,
+    publisher: sourceHost,
+    source_host: sourceHost,
+    source_type: "trusted-web",
+    excerpt,
+    retrieved_at: new Date().toISOString(),
+    verified: 1
+  };
 }
 
 export async function onRequestOptions() {
@@ -137,7 +129,7 @@ export async function onRequestPost(context) {
     const generated = await context.env.AI.run(MODEL, {
       messages: [
         { role: "system", content: "Return valid JSON only. Do not invent evidence." },
-        { role: "user", content: `Write a neutral, factual article about: ${topic}. Use only the supplied source text. Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources.\n\n${evidenceBundle}` }
+        { role: "user", content: `Write an original, neutral editorial summary about: ${topic}. Use only the supplied source text. Do not reproduce source wording or copy article passages; paraphrase and attribute. Keep any direct quotation from one source under 25 words. Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources.\n\n${evidenceBundle}` }
       ]
     });
     draft = parseJsonFromModel(generated);
@@ -192,7 +184,9 @@ export async function onRequestPost(context) {
     const result = checkedClaims.find(c => Number(c.paragraph_no) === p.paragraph_no);
     const mapped = Array.isArray(result?.source_numbers) ? result.source_numbers.map(Number) : [];
     if (result?.supported !== true || !mapped.length ||
-        mapped.some(n => !p.source_numbers.includes(n))) {
+        mapped.length !== p.source_numbers.length ||
+        mapped.some(n => !p.source_numbers.includes(n)) ||
+        p.source_numbers.some(n => !mapped.includes(n))) {
       return json({
         error: "At least one paragraph failed claim-to-source verification. Article remains unpublished.",
         blocked_paragraph: p.paragraph_no,
@@ -238,12 +232,14 @@ export async function onRequestPost(context) {
   }
 
   for (const p of paragraphs) {
-    for (const sourceNumber of p.source_numbers) {
+    const audit = checkedClaims.find(c => Number(c.paragraph_no) === p.paragraph_no);
+    const auditedNumbers = audit.source_numbers.map(Number);
+    for (const sourceNumber of auditedNumbers) {
       const source = sourceRows[sourceNumber - 1];
       await context.env.DB.prepare(
         `INSERT INTO article_evidence (id,article_id,paragraph_no,source_id,source_number,claim_excerpt)
          VALUES (?,?,?,?,?,?)`
-      ).bind(uid(), articleId, p.paragraph_no, source.id, sourceNumber, p.text).run();
+      ).bind(uid(), articleId, p.paragraph_no, source.id, sourceNumber, source.excerpt.slice(0, 5000)).run();
     }
   }
 
@@ -259,6 +255,6 @@ export async function onRequestPost(context) {
       paragraphs_supported: checkedClaims.length,
       distinct_source_hosts: usedHosts.size
     },
-    note: "Saved as draft. Automatic publication is a separate scheduled workflow and is not enabled by this endpoint."
+    note: "Saved as draft with source excerpts mapped to each audited paragraph. The scheduled publisher applies a separate publication gate."
   });
 }
