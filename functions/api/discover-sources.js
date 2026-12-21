@@ -24,6 +24,30 @@ const TRUSTED = [
   { domain: "science.org", type: "research" },
   { domain: "ieee.org", type: "research" },
   { domain: "acm.org", type: "research" }
+  { domain: "reuters.com", type: "news-agency" },
+  { domain: "apnews.com", type: "news-agency" },
+  { domain: "bbc.com", type: "news" },
+  { domain: "bbc.co.uk", type: "news" },
+  { domain: "afp.com", type: "news-agency" },
+  { domain: "ptinews.com", type: "news-agency" },
+  { domain: "pti.in", type: "news-agency" },
+  { domain: "npr.org", type: "news" },
+  { domain: "dw.com", type: "news" },
+  { domain: "sciencedirect.com", type: "research" },
+  { domain: "cell.com", type: "research" },
+  { domain: "springer.com", type: "research" },
+  { domain: "link.springer.com", type: "research" },
+  { domain: "plos.org", type: "research" },
+  { domain: "bmj.com", type: "research" },
+  { domain: "thelancet.com", type: "research" },
+  { domain: "nejm.org", type: "research" },
+  { domain: "jamanetwork.com", type: "research" },
+  { domain: "academic.oup.com", type: "research" },
+  { domain: "onlinelibrary.wiley.com", type: "research" },
+  { domain: "tandfonline.com", type: "research" },
+  { domain: "frontiersin.org", type: "research" },
+  { domain: "mdpi.com", type: "research" },
+  { domain: "cambridge.org", type: "research" },
 ];
 
 function domainInfo(url) {
@@ -90,7 +114,7 @@ async function inspect(url) {
   if (!info) return null;
   const html = fetched.body;
   const title =
-    (html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] ||
+    (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ||
       meta(html, "og:title") || fetched.url)
       .replace(/\\s+/g, " ")
       .trim();
