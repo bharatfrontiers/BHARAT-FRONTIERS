@@ -21,7 +21,10 @@
           "database_name": "bharat-frontiers-preview-db",
           "database_id": "91392408-3e4b-435e-b77b-72137dac557a"
         }
-      ]
+      ],
+      "ai": {
+        "binding": "AI"
+      }
     }
   },
   "vars": {
