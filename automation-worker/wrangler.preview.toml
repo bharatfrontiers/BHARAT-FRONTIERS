@@ -1,0 +1,13 @@
+name = "bharat-frontiers-automation-preview"
+main = "src/index.js"
+compatibility_date = "2026-12-21"
+
+[vars]
+SITE_BASE_URL = "https://8241fc39.bharat-frontiers.pages.dev"
+ALLOW_MANUAL_RUN = "true"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bharat-frontiers-preview-db"
+database_id = "91392408-3e4b-435e-b77b-72137dac557a"
+migrations_dir = "../migrations"
