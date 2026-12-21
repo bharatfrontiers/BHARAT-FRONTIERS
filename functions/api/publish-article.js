@@ -111,7 +111,8 @@ export async function onRequestPost(context) {
     if (exactMappings.size !== paragraph.markers.length ||
         paragraph.markers.some(number => {
           const mapping = exactMappings.get(number);
-          const source = mapping && sourceById.get(mapping.source_id);\n          return !source || String(mapping.claim_excerpt || "") !== String(source.excerpt || "").slice(0, 5000);
+          const source = mapping && sourceById.get(mapping.source_id);
+          return !source || String(mapping.claim_excerpt || "") !== String(source.excerpt || "").slice(0, 5000);
         })) {
       return json({
         error: "Publication blocked: every citation marker must map to the exact stored source excerpt used during claim assessment.",
