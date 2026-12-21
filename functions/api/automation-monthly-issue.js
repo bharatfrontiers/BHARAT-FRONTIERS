@@ -12,7 +12,7 @@ export async function onRequestPost(context) {
   }
 
   const rows = await context.env.DB.prepare(
-    `SELECT a.id,a.slug,a.title,a.section,a.type,a.summary,a.published_at,
+    `SELECT a.id,a.slug,a.title,a.section,a.type,a.summary,a.published_at,a.source_gate,
             COUNT(s.id) AS source_count
      FROM articles a
      LEFT JOIN sources s ON s.article_id=a.id
@@ -28,7 +28,7 @@ export async function onRequestPost(context) {
       ok: true,
       skipped: true,
       month,
-      reason: "No source-verified published articles exist for this month; no empty issue was created."
+      reason: "No eligible published articles exist for this month; no empty issue was created."
     });
   }
 
@@ -44,7 +44,7 @@ export async function onRequestPost(context) {
   const issueGate = articles.some(article => article.source_gate === "publisher_eligible") ? "publisher_eligible" : "verified";
   const contentHtml = [
     "<h2>Monthly editorial overview</h2>",
-    "<p>This issue compiles articles published during " + htmlEscape(monthLabel) + ". Publisher-eligible stories have not undergone independent claim-level fact verification and require editorial review.</p>",
+    "<p>This issue compiles articles published during " + htmlEscape(monthLabel) + (issueGate === "publisher_eligible" ? ". Publisher-eligible stories have not undergone independent claim-level fact verification and require editorial review." : ". Articles in this issue passed the existing source-verification workflow.") + "</p>",
     "<h2>Stories in this issue</h2>",
     ...articles.map(article =>
       "<article><h3>" + htmlEscape(article.title) + "</h3>" +
