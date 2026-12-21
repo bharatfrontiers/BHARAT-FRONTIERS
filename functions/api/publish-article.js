@@ -1,5 +1,21 @@
 import { json, readJson, requireAdmin } from "./_utils.js";
 
+const TRUSTED_HOSTS = [
+  "gov.in","nic.in","isro.gov.in","dst.gov.in","meity.gov.in","pib.gov.in",
+  "niti.gov.in","education.gov.in","dos.gov.in","drdo.gov.in","csir.res.in",
+  "iisc.ac.in","iit.ac.in","who.int","un.org","worldbank.org","oecd.org",
+  "wto.org","nature.com","science.org","ieee.org","acm.org"
+];
+
+function hostOf(value) {
+  try { return new URL(value).hostname.toLowerCase().replace(/^www\\./, ""); }
+  catch { return ""; }
+}
+
+function trustedHost(host) {
+  return TRUSTED_HOSTS.some(domain => host === domain || host.endsWith("." + domain));
+}
+
 export async function onRequestOptions() {
   return json({ ok: true });
 }
@@ -22,13 +38,16 @@ export async function onRequestPost(context) {
   if (!["draft", "review", "approved"].includes(article.status)) {
     return json({ error: "Article is not in a publishable workflow state" }, 409);
   }
-
   if (article.source_gate !== "verified") {
     return json({ error: "Publication blocked: source gate is not verified." }, 422);
   }
 
-  const paragraphs = [...String(article.content_html || "").matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
-    .map((m, i) => ({ paragraph_no: i + 1, html: m[1] }))
+  const paragraphs = [...String(article.content_html || "").matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi)]
+    .map((match, index) => ({
+      paragraph_no: index + 1,
+      html: match[1],
+      markers: [...new Set([...match[1].matchAll(/\\[(\\d+)\\]/g)].map(m => Number(m[1])))]
+    }))
     .filter(p => p.html.replace(/<[^>]+>/g, " ").trim());
 
   if (paragraphs.length < 2) {
@@ -36,32 +55,55 @@ export async function onRequestPost(context) {
   }
 
   const sources = await context.env.DB.prepare(
-    `SELECT id,source_host,url FROM sources
+    `SELECT id,url,source_host FROM sources
      WHERE article_id=? AND verified=1`
   ).bind(id).all();
   const sourceRows = sources.results || [];
-  const sourceIds = new Set(sourceRows.map(s => s.id));
-  const distinctHosts = new Set(sourceRows.map(s => s.source_host).filter(Boolean));
+  if (sourceRows.length < 2) {
+    return json({ error: "Publication blocked: at least two verified source records are required." }, 422);
+  }
 
-  if (sourceRows.length < 2 || distinctHosts.size < 2) {
-    return json({ error: "Publication blocked: at least two verified source records on distinct hosts are required." }, 422);
+  const sourceById = new Map();
+  for (const source of sourceRows) {
+    const host = hostOf(source.url);
+    if (!host || !trustedHost(host) || host !== String(source.source_host || "").toLowerCase()) {
+      return json({ error: "Publication blocked: a verified source has an invalid URL, untrusted final host, or inconsistent host metadata." }, 422);
+    }
+    sourceById.set(source.id, { ...source, host });
   }
 
   const evidence = await context.env.DB.prepare(
-    `SELECT paragraph_no,source_id,claim_excerpt
-     FROM article_evidence WHERE article_id=?`
+    `SELECT e.paragraph_no,e.source_id,e.claim_excerpt
+     FROM article_evidence e
+     JOIN sources s ON s.id=e.source_id AND s.article_id=e.article_id AND s.verified=1
+     WHERE e.article_id=?`
   ).bind(id).all();
   const evidenceRows = evidence.results || [];
+  const mappedHosts = new Set();
 
   for (const paragraph of paragraphs) {
-    const markers = [...paragraph.html.matchAll(/\[(\d+)\]/g)].map(m => Number(m[1]));
-    if (!markers.length) {
+    if (!paragraph.markers.length) {
       return json({ error: "Publication blocked: an article paragraph has no source marker.", paragraph: paragraph.paragraph_no }, 422);
     }
-    const mappings = evidenceRows.filter(e => Number(e.paragraph_no) === paragraph.paragraph_no);
-    if (!mappings.length || mappings.some(e => !sourceIds.has(e.source_id) || !String(e.claim_excerpt || "").trim())) {
-      return json({ error: "Publication blocked: paragraph-level evidence mapping is missing or invalid.", paragraph: paragraph.paragraph_no }, 422);
+    if (paragraph.markers.some(number => !Number.isInteger(number) || number < 1 || number > sourceRows.length)) {
+      return json({ error: "Publication blocked: a paragraph contains an invalid source marker.", paragraph: paragraph.paragraph_no }, 422);
     }
+
+    const mappings = evidenceRows.filter(row => Number(row.paragraph_no) === paragraph.paragraph_no);
+    if (mappings.length < paragraph.markers.length ||
+        mappings.some(row => !sourceById.has(row.source_id) || !String(row.claim_excerpt || "").trim())) {
+      return json({
+        error: "Publication blocked: paragraph-level evidence mappings do not cover all cited references.",
+        paragraph: paragraph.paragraph_no
+      }, 422);
+    }
+    for (const mapping of mappings) mappedHosts.add(sourceById.get(mapping.source_id).host);
+  }
+
+  if (mappedHosts.size < 2) {
+    return json({
+      error: "Publication blocked: cited evidence mappings do not use at least two distinct trusted source hosts."
+    }, 422);
   }
 
   const now = new Date().toISOString();
@@ -75,5 +117,13 @@ export async function onRequestPost(context) {
     return json({ error: "Article status changed during publication; retry after review." }, 409);
   }
 
-  return json({ ok: true, id, slug: article.slug, status: "published", published_at: now });
+  return json({
+    ok: true,
+    id,
+    slug: article.slug,
+    status: "published",
+    published_at: now,
+    verified_paragraphs: paragraphs.length,
+    distinct_cited_hosts: mappedHosts.size
+  });
 }
