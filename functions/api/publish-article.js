@@ -27,7 +27,7 @@ export async function onRequestPost(context) {
     return json({ error: "Publication blocked: source gate is not verified." }, 422);
   }
 
-  const paragraphs = [...String(article.content_html || "").matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi)]
+  const paragraphs = [...String(article.content_html || "").matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
     .map((m, i) => ({ paragraph_no: i + 1, html: m[1] }))
     .filter(p => p.html.replace(/<[^>]+>/g, " ").trim());
 
@@ -54,7 +54,7 @@ export async function onRequestPost(context) {
   const evidenceRows = evidence.results || [];
 
   for (const paragraph of paragraphs) {
-    const markers = [...paragraph.html.matchAll(/\\[(\\d+)\\]/g)].map(m => Number(m[1]));
+    const markers = [...paragraph.html.matchAll(/\[(\d+)\]/g)].map(m => Number(m[1]));
     if (!markers.length) {
       return json({ error: "Publication blocked: an article paragraph has no source marker.", paragraph: paragraph.paragraph_no }, 422);
     }
