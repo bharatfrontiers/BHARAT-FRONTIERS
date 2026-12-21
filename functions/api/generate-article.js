@@ -216,7 +216,7 @@ export async function onRequestPost(context) {
     `INSERT INTO articles
     (id,slug,title,subtitle,section,type,author,published_at,summary,image,content_html,
      more_info_json,source_gate,status,featured,issue,created_at,updated_at)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
   ).bind(
     articleId, slug, String(draft.title), String(draft.subtitle || ""),
     String(body.section || "technology"), String(body.type || "feature"),
