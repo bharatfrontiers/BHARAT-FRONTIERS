@@ -182,79 +182,48 @@ async function inspect(url) {
   };
 }
 
-async function discoverGoogleNews(topic) {
-  const feed =
-    `https://news.google.com/rss/search?q=${
-      encodeURIComponent(topic + " India")
-    }&hl=en-IN&gl=IN&ceid=IN:en`;
-
+async function fetchRssFeed(feed, provider) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15_000);
-
+  const timer = setTimeout(() => controller.abort(), 12_000);
   try {
     const response = await fetch(feed, {
       signal: controller.signal,
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; BHARAT-FRONTIERS/1.0)"
+        "User-Agent": "Mozilla/5.0 (compatible; BHARAT-FRONTIERS/1.0)",
+        "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"
       }
     });
-
-    if (!response.ok) {
-      return {
-        links: [],
-        diagnostic: {
-          status: "http_error",
-          http_status: response.status
-        }
-      };
-    }
-
+    if (!response.ok) return { links: [], diagnostic: { provider, status: "http_error", http_status: response.status } };
     const declaredLength = Number(response.headers.get("content-length") || 0);
-    if (declaredLength > 1_000_000) {
-      return {
-        links: [],
-        diagnostic: { status: "response_too_large", declared_bytes: declaredLength }
-      };
-    }
-
+    if (declaredLength > 1_000_000) return { links: [], diagnostic: { provider, status: "response_too_large", declared_bytes: declaredLength } };
     const xml = await response.text();
-    if (xml.length > 1_000_000) {
-      return {
-        links: [],
-        diagnostic: { status: "response_too_large", response_chars: xml.length }
-      };
-    }
-
+    if (xml.length > 1_000_000) return { links: [], diagnostic: { provider, status: "response_too_large", response_chars: xml.length } };
     const links = [
-      ...xml.matchAll(
-        /<item\b[^>]*>[\s\S]*?<link\b[^>]*>([\s\S]*?)<\/link>[\s\S]*?<\/item>/gi
-      )
-    ]
-      .map(match => decodeXml(match[1]).trim())
-      .filter(Boolean);
-
-    return {
-      links,
-      diagnostic: {
-        status: links.length ? "ok" : "rss_parse_empty",
-        http_status: response.status,
-        response_chars: xml.length,
-        parsed_link_count: links.length
-      }
-    };
+      ...xml.matchAll(/<(?:item|entry)\b[^>]*>[\s\S]*?<link\b([^>]*)>([\s\S]*?)<\/link>[\s\S]*?<\/(?:item|entry)>/gi)
+    ].map(match => {
+      const href = (match[1] || "").match(/\bhref=["']([^"']+)["']/i)?.[1];
+      return decodeXml(href || match[2]).trim();
+    }).filter(Boolean);
+    const atomLinks = [...xml.matchAll(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*\/?\s*>/gi)].map(match => decodeXml(match[1]).trim());
+    const unique = [...new Set([...links, ...atomLinks])];
+    return { links: unique, diagnostic: { provider, status: unique.length ? "ok" : "rss_parse_empty", http_status: response.status, response_chars: xml.length, parsed_link_count: unique.length } };
   } catch (error) {
-    return {
-      links: [],
-      diagnostic: {
-        status: controller.signal.aborted ? "timeout" : "fetch_error",
-        error_name: String(error?.name || "Error").slice(0, 40)
-      }
-    };
+    return { links: [], diagnostic: { provider, status: controller.signal.aborted ? "timeout" : "fetch_error", error_name: String(error?.name || "Error").slice(0, 40) } };
   } finally {
     clearTimeout(timer);
   }
 }
 
+async function discoverGoogleNews(topic) {
+  const googleFeed = \`https://news.google.com/rss/search?q=\${encodeURIComponent(topic + " India")}&hl=en-IN&gl=IN&ceid=IN:en\`;
+  const google = await fetchRssFeed(googleFeed, "google_news");
+  if (google.links.length) return { ...google, diagnostic: { ...google.diagnostic, fallback_used: false } };
+
+  const bingFeed = \`https://www.bing.com/news/search?q=\${encodeURIComponent(topic + " India")}&format=rss&setlang=en-IN&cc=IN\`;
+  const bing = await fetchRssFeed(bingFeed, "bing_news");
+  if (bing.links.length) return { ...bing, diagnostic: { ...bing.diagnostic, fallback_used: true, primary_diagnostic: google.diagnostic } };
+  return { links: [], diagnostic: { status: "all_feeds_unavailable", primary_diagnostic: google.diagnostic, fallback_diagnostic: bing.diagnostic } };
+}
 export async function onRequestOptions() {
   return json({ ok: true });
 }
