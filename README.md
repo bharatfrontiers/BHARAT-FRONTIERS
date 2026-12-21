@@ -88,3 +88,29 @@ Monthly batch generation currently creates drafts with a blocked source gate. It
 ## Deployment status
 
 This branch is implementation work only. The production site has not been changed by these commits. Scheduled discovery, automatic publication, daily reports, monthly issue publication, and Cloudflare deployment must remain disabled until migrations, API behavior, frontend data paths, cron handlers, and end-to-end tests have been completed and verified against the configured Cloudflare D1/Workers AI environment.
+
+## Scheduled autonomous publishing (separate Worker)
+
+The scheduled runner is intentionally a separate Cloudflare Worker. Pages Functions do not receive the Worker Cron Trigger event directly.
+
+- Every three hours (`0 */3 * * *`, UTC), it discovers sources across all 15 approved categories.
+- It generates **at most one article per run** to constrain volume and AI spend.
+- It removes source URLs already attached to existing articles before generation.
+- It calls the existing article-generation evidence gate, then the publication endpoint. A failed gate leaves the article unpublished.
+- The daily editorial report is generated at 03:30 UTC (09:00 India Standard Time) and stored in `editorial_reports`.
+- Reports are available through authenticated `GET /api/automation-reports` using the existing `X-Admin-Key` header.
+
+### Deployment prerequisites — not yet activated
+
+1. Apply the new D1 migration from the repository root:
+   `npx wrangler d1 migrations apply bharat-frontiers-db --remote --config automation-worker/wrangler.toml`
+2. Set the scheduled Worker secret to the **same value** as the Pages `ADMIN_KEY` secret:
+   `npx wrangler secret put ADMIN_KEY --config automation-worker/wrangler.toml`
+3. Confirm the Pages project has the `DB`, `AI`, and `ADMIN_KEY` bindings/secrets configured.
+4. Deploy the separate scheduled Worker:
+   `npx wrangler deploy --config automation-worker/wrangler.toml`
+5. Confirm the Worker health endpoint and first scheduled run, then inspect `agent_runs` and `editorial_reports`.
+
+Do not deploy the Worker before applying migration `0009_autonomous_automation.sql`. The schedule is defined in the Worker config but does not run until that Worker is deployed.
+
+**Operational limitation:** this first scheduler scans every category but publishes no more than one article per three-hour cycle. It is not a promise of one article per category per cycle. The trusted-domain allowlist and Google News RSS discovery may return no eligible stories; in that case it deliberately publishes nothing. The current daily report is stored in D1 and exposed to authenticated admins; it is not emailed or pushed as a notification.
