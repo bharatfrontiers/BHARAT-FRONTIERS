@@ -963,8 +963,10 @@ async function loadEditorialReports(){
       return `<div class="source">
         <b>${escapeHtml(s.generated_at||row.generated_at||"Daily report")}</b>
         <p>Published: ${Number(s.articles_published||0)} · Drafts created: ${Number(s.drafts_created||0)} · Scheduled runs: ${Number(s.scheduled_runs||0)} · Failed runs: ${Number(s.failed_runs||0)}</p>
+        <p>Category scans: ${Number(s.categories_scanned||0)} · Categories with candidates: ${Number(s.categories_with_candidates||0)} · Duplicate candidates skipped: ${Number(s.duplicate_candidates_skipped||0)} · Blocked / failed items: ${Number(s.blocked_or_failed_count||0)}</p>
         <small>Coverage window: ${escapeHtml(s.period_start||row.period_start||"")} to ${escapeHtml(s.period_end||row.period_end||"")}</small>
-        <pre>${escapeHtml(JSON.stringify(s.published_by_category||[],null,2))}</pre>
+        <details><summary>Published by category</summary><pre>${escapeHtml(JSON.stringify(s.published_by_category||[],null,2))}</pre></details>
+        <details><summary>Scheduled run diagnostics</summary><pre>${escapeHtml(JSON.stringify(s.run_details||[],null,2))}</pre></details>
         <small>${escapeHtml(s.note||"")}</small>
       </div>`;
     }).join("");
