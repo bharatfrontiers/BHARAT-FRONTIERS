@@ -9,7 +9,9 @@ const TRUSTED_SOURCE_HOSTS = [
   "sciencedirect.com", "cell.com", "springer.com", "link.springer.com",
   "plos.org", "bmj.com", "thelancet.com", "nejm.org", "jamanetwork.com",
   "academic.oup.com", "onlinelibrary.wiley.com", "tandfonline.com",
-  "frontiersin.org", "mdpi.com", "cambridge.org"
+  "frontiersin.org", "mdpi.com", "cambridge.org",
+  "indianexpress.com", "thehindu.com", "business-standard.com", "livemint.com",
+  "hindustantimes.com", "indiatoday.in", "news18.com"
 ];
 
 export function sourceHost(value) {
