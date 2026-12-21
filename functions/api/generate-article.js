@@ -64,18 +64,18 @@ async function retrieveSource(url) {
   const finalUrl = fetched.url;
   const sourceHost = fetched.host;
   const html = fetched.body;
-  const title = (html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || finalUrl)
-    .replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim();
+  const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || finalUrl)
+    .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   const excerpt = html
-    .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
-    .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
-    .replace(/<noscript[\\s\\S]*?<\\/noscript>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript[\s\S]*?<\\/noscript>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'")
-    .replace(/\\s+/g, " ").trim().slice(0, 14000);
+    .replace(/\s+/g, " ").trim().slice(0, 14000);
   if (excerpt.length < 500) return null;
   return {
     title,
