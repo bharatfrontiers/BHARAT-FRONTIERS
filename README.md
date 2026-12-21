@@ -86,14 +86,14 @@ The scheduled runner is a separate Cloudflare Worker because Pages Functions do 
 
 - The configured discovery schedule is every three hours (`0 */3 * * *`, UTC).
 - The configured daily editorial report schedule is 03:30 UTC (09:00 India Standard Time); reports are stored in `editorial_reports`.
-- The Worker currently scans **7 categories**: Research, Technology, Technology & Innovation, Science, Environment, Health, and Education.
-- It generates and publishes at most one article per discovery run to constrain volume and AI spend.
+- The Worker rotates through all **15 public editorial categories** in overlapping groups of up to seven per three-hour run: Research, Technology, Education, Society, Culture, Technology & Innovation, Environment, Economy, Science, Health, India, World, Policy, Business, and Explainers.
+- It scans a rotating group of up to seven categories per run and generates/publishes at most one new article per three-hour run to constrain volume and AI spend. Across successive runs, the full 15-category taxonomy is revisited.
 - It skips source URLs already present in the sources table.
 - It calls the article-generation endpoint and then the publisher-eligibility publication endpoint. A failed structural or publisher-eligibility check leaves the article unpublished.
 - After successful publication, it requests monthly issue assembly.
 - Reports are available through authenticated `GET /api/automation-reports` using the `X-Admin-Key` header.
 
-The cron expressions in configuration are not proof that the Worker is deployed or that cron executions have occurred.
+The cron expressions in configuration are not proof that the Worker is deployed or that cron executions have occurred. Source publication dates are retained when exposed by publisher metadata and displayed in the article reference list.
 
 ### Preview-first deployment prerequisites — production remains protected
 
