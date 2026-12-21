@@ -57,14 +57,15 @@ async function releaseLock(db, key) {
   await db.prepare("DELETE FROM automation_locks WHERE lock_key=?").bind(key).run();
 }
 
-async function isDuplicate(db, sources) {
+async function filterNewSources(db, sources) {
+  const fresh = [];
   for (const source of sources) {
     const row = await db.prepare(
       "SELECT id FROM sources WHERE url=? LIMIT 1"
     ).bind(source.url).first();
-    if (row) return true;
+    if (!row) fresh.push(source);
   }
-  return false;
+  return fresh;
 }
 
 async function runDiscovery(env, scheduledTime) {
@@ -120,19 +121,22 @@ async function runDiscovery(env, scheduledTime) {
         stage: "selection",
         reason: "No category produced at least two trusted sources on distinct hosts. No article was generated."
       });
-    } else if (await isDuplicate(db, chosen.sources)) {
-      summary.duplicate_candidates_skipped++;
-      summary.blocked_or_failed.push({
-        category: chosen.category.slug,
-        stage: "deduplication",
-        reason: "At least one discovered source URL is already attached to an existing article."
-      });
     } else {
+      const freshSources = await filterNewSources(db, chosen.sources);
+      const freshHosts = new Set(freshSources.map(s => hostOf(s.url)).filter(Boolean));
+      if (freshHosts.size < 2) {
+        summary.duplicate_candidates_skipped++;
+        summary.blocked_or_failed.push({
+          category: chosen.category.slug,
+          stage: "deduplication",
+          reason: "Fewer than two previously unused source hosts remain after duplicate filtering."
+        });
+      } else {
       const generated = await sitePost(env, "/api/generate-article", {
         topic: chosen.topic,
         section: chosen.category.slug,
         type: "news-analysis",
-        sources: chosen.sources.slice(0, 6).map(s => ({ url: s.url }))
+        sources: freshSources.slice(0, 6).map(s => ({ url: s.url }))
       });
 
       if (!generated.ok || !generated.data.article?.id) {
@@ -162,6 +166,7 @@ async function runDiscovery(env, scheduledTime) {
             reason: published.data.error || `HTTP ${published.status}`
           });
         }
+      }
       }
     }
 
