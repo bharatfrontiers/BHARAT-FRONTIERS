@@ -113,25 +113,25 @@ async function runDiscovery(env, scheduledTime) {
     }
 
     candidates.sort((a, b) => b.host_count - a.host_count);
-    const chosen = candidates.find(c => c.sources.length >= 2 &&
-      new Set(c.sources.map(s => hostOf(s.url))).size >= 2);
+    let chosen = null;
+    let freshSources = [];
+    for (const candidate of candidates) {
+      const unused = await filterNewSources(db, candidate.sources);
+      const unusedHosts = new Set(unused.map(s => hostOf(s.url)).filter(Boolean));
+      if (unusedHosts.size >= 2) {
+        chosen = candidate;
+        freshSources = unused;
+        break;
+      }
+      summary.duplicate_candidates_skipped++;
+    }
 
     if (!chosen) {
       summary.blocked_or_failed.push({
         stage: "selection",
-        reason: "No category produced at least two trusted sources on distinct hosts. No article was generated."
+        reason: "No category produced two trusted, previously unused source hosts. No article was generated."
       });
     } else {
-      const freshSources = await filterNewSources(db, chosen.sources);
-      const freshHosts = new Set(freshSources.map(s => hostOf(s.url)).filter(Boolean));
-      if (freshHosts.size < 2) {
-        summary.duplicate_candidates_skipped++;
-        summary.blocked_or_failed.push({
-          category: chosen.category.slug,
-          stage: "deduplication",
-          reason: "Fewer than two previously unused source hosts remain after duplicate filtering."
-        });
-      } else {
       const generated = await sitePost(env, "/api/generate-article", {
         topic: chosen.topic,
         section: chosen.category.slug,
