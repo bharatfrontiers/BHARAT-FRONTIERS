@@ -23,6 +23,8 @@ jobs:
           node --check functions/api/generate-article.js
           node --check functions/api/publish-article.js
           node --check functions/api/automation-monthly-issue.js
+          node --check functions/api/articles.js
+          node --check functions/api/issues.js
       - name: Check patch whitespace
         run: |
           git fetch origin main:refs/remotes/origin/main
