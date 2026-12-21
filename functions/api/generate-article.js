@@ -36,6 +36,20 @@ const textOnly = value => String(value || "")
   .replace(/\s+/g, " ")
   .trim();
 
+function sourcePublishedAt(html) {
+  const patterns = [
+    /<meta[^>]+(?:property|name)=["']article:published_time["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+(?:property|name)=["']datePublished["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+(?:property|name)=["']date["'][^>]+content=["']([^"']+)["']/i,
+    /<time[^>]+datetime=["']([^"']+)["']/i
+  ];
+  for (const pattern of patterns) {
+    const value = html.match(pattern)?.[1];
+    if (value && Number.isFinite(Date.parse(value))) return new Date(value).toISOString();
+  }
+  return null;
+}
+
 function safeArticleHtml(value) {
   let html = String(value || "")
     .replace(/<script[\s\S]*?<\/script>/gi, "")
@@ -84,6 +98,7 @@ async function retrieveSource(url) {
     publisher: sourceHost,
     source_host: sourceHost,
     source_type: "publisher-eligible",
+    published_at: sourcePublishedAt(html),
     excerpt,
     retrieved_at: new Date().toISOString(),
     verified: 0
@@ -154,7 +169,7 @@ export async function onRequestPost(context) {
   const now = new Date().toISOString();
   const sourceRows = eligibleSources.map(source => ({
     id: uid(), article_id: articleId, title: source.title, publisher: source.publisher,
-    url: source.url, published_at: null, retrieved_at: source.retrieved_at,
+    url: source.url, published_at: source.published_at || null, retrieved_at: source.retrieved_at,
     source_type: source.source_type, verified: 0, excerpt: source.excerpt,
     source_host: source.source_host
   }));
