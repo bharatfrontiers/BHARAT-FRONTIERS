@@ -1,11 +1,19 @@
 const CATEGORIES = [
   { slug: "research", name: "Research" },
   { slug: "technology", name: "Technology" },
+  { slug: "education", name: "Education" },
+  { slug: "society", name: "Society" },
+  { slug: "culture", name: "Culture" },
   { slug: "technology-innovation", name: "Technology & Innovation" },
-  { slug: "science", name: "Science" },
   { slug: "environment", name: "Environment" },
-  { slug: "health", name: "Health" },
-  { slug: "education", name: "Education" }
+  { slug: "economy", name: "Economy" },
+  { slug: "science", name: "Science" },
+  { slug: "health", name: "Health & Biomedical Research" },
+  { slug: "india", name: "India" },
+  { slug: "world", name: "World" },
+  { slug: "policy", name: "Policy" },
+  { slug: "business", name: "Business & Industry" },
+  { slug: "explainer", name: "Explainers" }
 ];
 
 const uid = () => crypto.randomUUID();
@@ -88,7 +96,14 @@ async function runDiscovery(env, scheduledTime) {
 
   try {
     const candidates = [];
-    for (const category of CATEGORIES) {
+    // Rotate through the full editorial taxonomy in overlapping groups so each
+    // three-hour cycle remains bounded while every category is revisited regularly.
+    const cycleIndex = Math.floor(Number(scheduledTime) / (3 * 60 * 60 * 1000)) % CATEGORIES.length;
+    const categoriesForRun = Array.from(
+      { length: Math.min(7, CATEGORIES.length) },
+      (_, index) => CATEGORIES[(cycleIndex + index) % CATEGORIES.length]
+    );
+    for (const category of categoriesForRun) {
       summary.categories_scanned++;
       const topic = `${category.name} India latest developments`;
       const discovered = await sitePost(env, "/api/discover-sources", { topic });
