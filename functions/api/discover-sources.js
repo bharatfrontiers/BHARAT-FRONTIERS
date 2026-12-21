@@ -227,7 +227,7 @@ async function discoverGoogleNews(topic) {
 
     const links = [
       ...xml.matchAll(
-        /<item\\b[^>]*>[\\s\\S]*?<link\\b[^>]*>([\\s\\S]*?)<\\/link>[\\s\\S]*?<\\/item>/gi
+        /<item\b[^>]*>[\s\S]*?<link\b[^>]*>([\s\S]*?)<\/link>[\s\S]*?<\/item>/gi
       )
     ]
       .map(match => decodeXml(match[1]).trim())
