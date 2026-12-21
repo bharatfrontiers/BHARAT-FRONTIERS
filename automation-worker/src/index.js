@@ -265,7 +265,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/health") {
-      return Response.json({ ok: true, service: "bharat-frontiers-automation", schedules: ["0 */3 * * *", "30 3 * * *"] });
+      const manualRunEnabled = env.ALLOW_MANUAL_RUN === "true";
+      return Response.json({
+        ok: true,
+        service: "bharat-frontiers-automation",
+        manual_run_enabled: manualRunEnabled,
+        schedules: manualRunEnabled ? [] : ["0 */3 * * *", "30 3 * * *"],
+        schedule_note: "Schedule strings are configuration metadata; this endpoint cannot confirm that Cron Triggers are deployed or executing."
+      });
     }
 
     // Manual execution is available only when explicitly enabled in a
