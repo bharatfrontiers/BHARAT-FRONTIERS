@@ -87,6 +87,7 @@ async function runDiscovery(env, scheduledTime) {
     duplicate_candidates_skipped: 0,
     articles_generated: 0,
     articles_published: 0,
+    monthly_issue_updated: false,
     blocked_or_failed: [],
     published: []
   };
@@ -158,6 +159,18 @@ async function runDiscovery(env, scheduledTime) {
             title: article.title,
             category: chosen.category.slug
           });
+          const issueUpdate = await sitePost(env, "/api/automation-monthly-issue", {
+            month: new Date().toISOString().slice(0, 7)
+          });
+          if (issueUpdate.ok && issueUpdate.data.ok) {
+            summary.monthly_issue_updated = !issueUpdate.data.skipped;
+          } else {
+            summary.blocked_or_failed.push({
+              stage: "monthly-issue-assembly",
+              article_id: article.id,
+              reason: issueUpdate.data.error || issueUpdate.data.reason || `HTTP ${issueUpdate.status}`
+            });
+          }
         } else {
           summary.blocked_or_failed.push({
             category: chosen.category.slug,
