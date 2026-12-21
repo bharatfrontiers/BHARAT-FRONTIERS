@@ -1,0 +1,101 @@
+import { json, readJson, requireAdmin, htmlEscape } from "./_utils.js";
+
+export async function onRequestPost(context) {
+  const auth = requireAdmin(context.request, context.env);
+  if (!auth.ok) return auth.response;
+  if (!context.env.DB) return json({ error: "D1 binding DB is not configured" }, 503);
+
+  const body = await readJson(context.request);
+  const month = String(body.month || new Date().toISOString().slice(0, 7));
+  if (!/^\d{4}-\d{2}$/.test(month)) {
+    return json({ error: "month must use YYYY-MM format" }, 400);
+  }
+
+  const rows = await context.env.DB.prepare(
+    `SELECT a.id,a.slug,a.title,a.section,a.type,a.summary,a.published_at,
+            COUNT(s.id) AS source_count
+     FROM articles a
+     LEFT JOIN sources s ON s.article_id=a.id AND s.verified=1
+     WHERE a.status='published' AND a.source_gate='verified'
+       AND substr(a.published_at,1,7)=?
+     GROUP BY a.id
+     ORDER BY a.published_at DESC,a.created_at DESC`
+  ).bind(month).all();
+  const articles = rows.results || [];
+
+  if (!articles.length) {
+    return json({
+      ok: true,
+      skipped: true,
+      month,
+      reason: "No source-verified published articles exist for this month; no empty issue was created."
+    });
+  }
+
+  const now = new Date().toISOString();
+  const issueId = month;
+  const monthLabel = new Date(month + "-01T00:00:00Z").toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC"
+  });
+  const title = "BHARAT FRONTIERS — " + monthLabel;
+  const sourceCount = articles.reduce((sum, article) => sum + Number(article.source_count || 0), 0);
+  const contentHtml = [
+    "<h2>Monthly editorial overview</h2>",
+    "<p>This issue compiles source-verified articles published during " + htmlEscape(monthLabel) + ".</p>",
+    "<h2>Stories in this issue</h2>",
+    ...articles.map(article =>
+      "<article><h3>" + htmlEscape(article.title) + "</h3>" +
+      "<p><strong>" + htmlEscape(article.section || "Knowledge") + "</strong> — " +
+      htmlEscape(article.summary || "") + "</p></article>"
+    )
+  ].join("\n");
+
+  const statements = [
+    context.env.DB.prepare(
+      `UPDATE issues SET status='archived',updated_at=?
+       WHERE status='current' AND id<>?`
+    ).bind(now, issueId),
+    context.env.DB.prepare(
+      `INSERT INTO issues
+       (id,title,month_label,status,cover_image,pdf_url,created_at,updated_at,content_html,source_count,source_gate)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(id) DO UPDATE SET
+         title=excluded.title,month_label=excluded.month_label,status='current',
+         updated_at=excluded.updated_at,content_html=excluded.content_html,
+         source_count=excluded.source_count,source_gate='verified'`
+    ).bind(
+      issueId,title,monthLabel,"current","./Digital-Edition/Digital-Edition.png",
+      "",now,now,contentHtml,sourceCount,"verified"
+    ),
+    context.env.DB.prepare("DELETE FROM issue_articles WHERE issue_id=?").bind(issueId)
+  ];
+
+  for (const [index, article] of articles.entries()) {
+    statements.push(
+      context.env.DB.prepare(
+        "INSERT INTO issue_articles(issue_id,article_id,sort_order) VALUES(?,?,?)"
+      ).bind(issueId, article.id, index + 1)
+    );
+    statements.push(
+      context.env.DB.prepare("UPDATE articles SET issue=?,updated_at=? WHERE id=?")
+        .bind(issueId, now, article.id)
+    );
+  }
+
+  await context.env.DB.batch(statements);
+
+  return json({
+    ok: true,
+    issue: {
+      id: issueId,
+      title,
+      month_label: monthLabel,
+      status: "current",
+      article_count: articles.length,
+      source_count: sourceCount
+    },
+    note: "The web e-paper is assembled from published article records. PDF export remains available through the edition page's Print / Save as PDF control."
+  });
+}
