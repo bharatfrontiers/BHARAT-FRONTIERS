@@ -25,7 +25,8 @@ function checkedHttpsUrl(value, allowlist) {
   try {
     const url = new URL(String(value));
     if (url.protocol !== "https:" || url.username || url.password) return null;
-    const rawHost = url.hostname.toLowerCase();\n    const host = rawHost.startsWith("www.") ? rawHost.slice(4) : rawHost;
+    const rawHost = url.hostname.toLowerCase();
+    const host = rawHost.startsWith("www.") ? rawHost.slice(4) : rawHost;
     if (!isTrustedSourceHost(host, allowlist)) return null;
     return url;
   } catch {
