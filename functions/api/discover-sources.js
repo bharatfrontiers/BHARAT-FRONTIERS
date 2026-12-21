@@ -1,4 +1,5 @@
 import { json, readJson, safeUrl, requireAdmin } from "./_utils.js";
+import { fetchTrustedHtml } from "./_source-fetch.js";
 
 const TRUSTED = [
   { domain: "gov.in", type: "government" },
@@ -79,78 +80,35 @@ function decodeXml(value = "") {
 }
 
 async function inspect(url) {
-  const valid = safeUrl(url);
-
-  if (!valid) return null;
-
-  try {
-    const response = await fetch(valid, {
-      redirect: "follow",
-      headers: {
-        "User-Agent":
-          "BHARAT-FRONTIERS/1.0 source-verifier"
-      }
-    });
-
-    if (!response.ok) return null;
-
-    const finalUrl = safeUrl(response.url || valid);
-
-    if (!finalUrl) return null;
-
-    /*
-      IMPORTANT:
-      The initial URL may be a Google News redirect.
-      Validate the FINAL URL after redirect.
-    */
-    const info = domainInfo(finalUrl);
-
-    if (!info) return null;
-
-    const contentType =
-      response.headers.get("content-type") || "";
-
-    if (!contentType.toLowerCase().includes("text/html")) {
-      return null;
-    }
-
-    const html = await response.text();
-
-    const title =
-      (
-        html.match(
-          /<title[^>]*>([\s\S]*?)<\/title>/i
-        )?.[1] ||
-        meta(html, "og:title") ||
-        finalUrl
-      )
-        .replace(/\s+/g, " ")
-        .trim();
-
-    const description =
-      meta(html, "description") ||
-      meta(html, "og:description");
-
-    const published =
-      meta(html, "article:published_time") ||
-      meta(html, "date") ||
-      "";
-
-    return {
-      title,
-      description,
-      excerpt: strip(html),
-      url: finalUrl,
-      publisher: info.domain,
-      source_type: info.type,
-      verified: 1,
-      published_at: published,
-      retrieved_at: new Date().toISOString()
-    };
-
-  } catch {
-    return null;
-  }
+  const fetched = await fetchTrustedHtml(url, {
+    allowlist: [...TRUSTED.map(item => item.domain), "news.google.com"],
+    maxBytes: 1_000_000,
+    timeoutMs: 9_000
+  });
+  if (!fetched) return null;
+  const info = domainInfo(fetched.url);
+  if (!info) return null;
+  const html = fetched.body;
+  const title =
+    (html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] ||
+      meta(html, "og:title") || fetched.url)
+      .replace(/\\s+/g, " ")
+      .trim();
+  const description = meta(html, "description") || meta(html, "og:description");
+  const published = meta(html, "article:published_time") || meta(html, "date") || "";
+  const excerpt = strip(html);
+  if (excerpt.length < 500) return null;
+  return {
+    title,
+    description,
+    excerpt,
+    url: fetched.url,
+    publisher: info.domain,
+    source_type: info.type,
+    verified: 1,
+    published_at: published,
+    retrieved_at: new Date().toISOString()
+  };
 }
 
 async function discoverGoogleNews(topic) {
@@ -162,7 +120,10 @@ async function discoverGoogleNews(topic) {
 
   try {
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
     const response = await fetch(feed, {
+      signal: controller.signal,
       headers: {
         "User-Agent":
           "BHARAT-FRONTIERS/1.0"
@@ -170,10 +131,17 @@ async function discoverGoogleNews(topic) {
     });
 
     if (!response.ok) {
+      clearTimeout(timer);
       return [];
     }
-
+    const declaredLength = Number(response.headers.get("content-length") || 0);
+    if (declaredLength > 1_000_000) {
+      clearTimeout(timer);
+      return [];
+    }
     const xml = await response.text();
+    clearTimeout(timer);
+    if (xml.length > 1_000_000) return [];
 
     const links = [
       ...xml.matchAll(
