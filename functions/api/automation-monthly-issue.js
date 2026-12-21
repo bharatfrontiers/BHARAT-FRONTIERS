@@ -15,8 +15,8 @@ export async function onRequestPost(context) {
     `SELECT a.id,a.slug,a.title,a.section,a.type,a.summary,a.published_at,
             COUNT(s.id) AS source_count
      FROM articles a
-     LEFT JOIN sources s ON s.article_id=a.id AND s.verified=1
-     WHERE a.status='published' AND a.source_gate='verified'
+     LEFT JOIN sources s ON s.article_id=a.id
+     WHERE a.status='published' AND a.source_gate IN ('verified','publisher_eligible')
        AND substr(a.published_at,1,7)=?
      GROUP BY a.id
      ORDER BY a.published_at DESC,a.created_at DESC`
@@ -41,9 +41,10 @@ export async function onRequestPost(context) {
   });
   const title = "BHARAT FRONTIERS — " + monthLabel;
   const sourceCount = articles.reduce((sum, article) => sum + Number(article.source_count || 0), 0);
+  const issueGate = articles.some(article => article.source_gate === "publisher_eligible") ? "publisher_eligible" : "verified";
   const contentHtml = [
     "<h2>Monthly editorial overview</h2>",
-    "<p>This issue compiles source-verified articles published during " + htmlEscape(monthLabel) + ".</p>",
+    "<p>This issue compiles articles published during " + htmlEscape(monthLabel) + ". Publisher-eligible stories have not undergone independent claim-level fact verification and require editorial review.</p>",
     "<h2>Stories in this issue</h2>",
     ...articles.map(article =>
       "<article><h3>" + htmlEscape(article.title) + "</h3>" +
@@ -64,10 +65,10 @@ export async function onRequestPost(context) {
        ON CONFLICT(id) DO UPDATE SET
          title=excluded.title,month_label=excluded.month_label,status='current',
          updated_at=excluded.updated_at,content_html=excluded.content_html,
-         source_count=excluded.source_count,source_gate='verified'`
+         source_count=excluded.source_count,source_gate=excluded.source_gate`
     ).bind(
       issueId,title,monthLabel,"current","./Digital-Edition/Digital-Edition.png",
-      "",now,now,contentHtml,sourceCount,"verified"
+      "",now,now,contentHtml,sourceCount,issueGate
     ),
     context.env.DB.prepare("DELETE FROM issue_articles WHERE issue_id=?").bind(issueId)
   ];
@@ -96,6 +97,6 @@ export async function onRequestPost(context) {
       article_count: articles.length,
       source_count: sourceCount
     },
-    note: "The web e-paper is assembled from published article records. PDF export remains available through the edition page's Print / Save as PDF control."
+    note: "The web e-paper is assembled from published article records, including publisher-eligible stories awaiting editorial review. PDF export remains available through the edition page's Print / Save as PDF control."
   });
 }
