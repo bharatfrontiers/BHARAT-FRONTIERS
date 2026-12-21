@@ -206,13 +206,33 @@ async function writeDailyReport(env) {
   const periodStart = start.toISOString();
   const periodEnd = end.toISOString();
 
-  const [published, drafts, runs, failures, bySection] = await Promise.all([
+  const [published, drafts, runs, failures, bySection, runRows] = await Promise.all([
     db.prepare("SELECT COUNT(*) AS count FROM articles WHERE status='published' AND published_at>=?").bind(periodStart).first(),
     db.prepare("SELECT COUNT(*) AS count FROM articles WHERE status='draft' AND created_at>=?").bind(periodStart).first(),
     db.prepare("SELECT COUNT(*) AS count FROM agent_runs WHERE started_at>=? AND command='scheduled-discovery-publish'").bind(periodStart).first(),
     db.prepare("SELECT COUNT(*) AS count FROM agent_runs WHERE started_at>=? AND command='scheduled-discovery-publish' AND status='failed'").bind(periodStart).first(),
-    db.prepare("SELECT section,COUNT(*) AS count FROM articles WHERE status='published' AND published_at>=? GROUP BY section ORDER BY count DESC").bind(periodStart).all()
+    db.prepare("SELECT section,COUNT(*) AS count FROM articles WHERE status='published' AND published_at>=? GROUP BY section ORDER BY count DESC").bind(periodStart).all(),
+    db.prepare("SELECT id,status,started_at,finished_at,message FROM agent_runs WHERE started_at>=? AND command='scheduled-discovery-publish' ORDER BY started_at DESC LIMIT 20").bind(periodStart).all()
   ]);
+
+  const parsedRuns = (runRows.results || []).map(row => {
+    let detail = {};
+    try { detail = JSON.parse(row.message || "{}"); } catch {}
+    return {
+      run_id: row.id,
+      status: row.status,
+      started_at: row.started_at,
+      finished_at: row.finished_at,
+      categories_scanned: Number(detail.categories_scanned || 0),
+      categories_with_candidates: Number(detail.categories_with_candidates || 0),
+      articles_generated: Number(detail.articles_generated || 0),
+      articles_published: Number(detail.articles_published || 0),
+      duplicate_candidates_skipped: Number(detail.duplicate_candidates_skipped || 0),
+      blocked_or_failed_count: Array.isArray(detail.blocked_or_failed) ? detail.blocked_or_failed.length : 0,
+      blocked_or_failed: Array.isArray(detail.blocked_or_failed) ? detail.blocked_or_failed : [],
+      published: Array.isArray(detail.published) ? detail.published : []
+    };
+  });
 
   const report = {
     generated_at: nowIso(),
@@ -222,9 +242,14 @@ async function writeDailyReport(env) {
     failed_runs: Number(failures?.count || 0),
     articles_published: Number(published?.count || 0),
     drafts_created: Number(drafts?.count || 0),
+    categories_scanned: parsedRuns.reduce((sum, run) => sum + run.categories_scanned, 0),
+    categories_with_candidates: parsedRuns.reduce((sum, run) => sum + run.categories_with_candidates, 0),
+    duplicate_candidates_skipped: parsedRuns.reduce((sum, run) => sum + run.duplicate_candidates_skipped, 0),
+    blocked_or_failed_count: parsedRuns.reduce((sum, run) => sum + run.blocked_or_failed_count, 0),
     published_by_category: bySection.results || [],
+    run_details: parsedRuns,
     editorial_rule: "NO_VERIFIED_SOURCE_NO_PUBLICATION",
-    note: "Machine evidence screening is not a guarantee of factual accuracy. Review high-impact claims and any blocked run details."
+    note: "Machine evidence screening is not a guarantee of factual accuracy. Review high-impact claims and blocked run details."
   };
 
   await db.prepare(
