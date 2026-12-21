@@ -39,22 +39,23 @@ async function sitePost(env, path, payload) {
   return { ok: response.ok, status: response.status, data };
 }
 
-async function acquireLock(db, key) {
+async function acquireLock(db, key, ownerToken) {
   const now = nowIso();
   const lease = new Date(Date.now() + 150 * 60 * 1000).toISOString();
   const result = await db.prepare(
-    `INSERT INTO automation_locks(lock_key,lease_until,updated_at)
-     VALUES(?,?,?)
+    `INSERT INTO automation_locks(lock_key,lease_until,updated_at,owner_token)
+     VALUES(?,?,?,?)
      ON CONFLICT(lock_key) DO UPDATE SET
        lease_until=excluded.lease_until,
-       updated_at=excluded.updated_at
+       updated_at=excluded.updated_at,
+       owner_token=excluded.owner_token
      WHERE automation_locks.lease_until < ?`
-  ).bind(key, lease, now, now).run();
+  ).bind(key, lease, now, ownerToken, now).run();
   return Number(result.meta?.changes || 0) === 1;
 }
 
-async function releaseLock(db, key) {
-  await db.prepare("DELETE FROM automation_locks WHERE lock_key=?").bind(key).run();
+async function releaseLock(db, key, ownerToken) {
+  await db.prepare("DELETE FROM automation_locks WHERE lock_key=? AND owner_token=?").bind(key, ownerToken).run();
 }
 
 async function filterNewSources(db, sources) {
@@ -72,7 +73,8 @@ async function runDiscovery(env, scheduledTime) {
   const db = env.DB;
   const runId = uid();
   const started = nowIso();
-  const locked = await acquireLock(db, "autonomous-publisher");
+  const lockToken = uid();
+  const locked = await acquireLock(db, "autonomous-publisher", lockToken);
   if (!locked) return { skipped: true, reason: "Another scheduled publishing run holds the lease." };
 
   await db.prepare(
@@ -195,7 +197,7 @@ async function runDiscovery(env, scheduledTime) {
     ).bind("failed", finished, JSON.stringify(summary), runId).run();
     return summary;
   } finally {
-    await releaseLock(db, "autonomous-publisher");
+    await releaseLock(db, "autonomous-publisher", lockToken);
   }
 }
 
