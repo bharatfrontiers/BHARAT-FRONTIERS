@@ -43,11 +43,11 @@ export async function onRequestPost(context) {
     return json({ error: "Article is not in a publishable workflow state" }, 409);
   }
   if (article.source_gate === "publisher_eligible") {
-    const paragraphs = [...String(article.content_html || "").matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi)]
+    const paragraphs = [...String(article.content_html || "").matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
       .map((match, index) => ({
         paragraph_no: index + 1,
         html: match[1],
-        markers: [...new Set([...match[1].matchAll(/\\[(\\d+)\\]/g)].map(m => Number(m[1])))]
+        markers: [...new Set([...match[1].matchAll(/\[(\d+)\]/g)].map(m => Number(m[1])))]
       }))
       .filter(p => p.html.replace(/<[^>]+>/g, " ").trim());
 
