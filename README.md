@@ -79,7 +79,8 @@ The autonomous-publishing foundation is being introduced on a separate branch. T
 - stores paragraph-to-source mappings in `article_evidence`;
 - blocks publication when mappings are missing, source hosts are not distinct, or a paragraph lacks a passing assessment;
 - invalidates the evidence gate and removes prior mappings when an administrator edits article body content;
-- prevents the ordinary article-edit endpoint from setting an article directly to `published`.
+- prevents the ordinary article-edit endpoint from setting an article directly to `published`;
+- records content/metadata edits and emergency unpublishing in `article_audit_log`, with an authenticated audit-history endpoint.
 
 **Important limitation:** automated language-model evidence assessment is a screening control, not proof of factual truth or source independence. Two different domains may repeat the same underlying report. High-impact, medical, legal, safety, election, or conflict claims require stronger primary-source corroboration and/or editorial escalation. A passing machine check must not be described as a guarantee of correctness.
 
@@ -111,6 +112,6 @@ The scheduled runner is intentionally a separate Cloudflare Worker. Pages Functi
    `npx wrangler deploy --config automation-worker/wrangler.toml`
 5. Confirm the Worker health endpoint and first scheduled run, then inspect `agent_runs` and `editorial_reports`.
 
-Do not deploy the Worker before applying migration `0009_autonomous_automation.sql`. The schedule is defined in the Worker config but does not run until that Worker is deployed.
+Do not deploy the Worker before applying migrations `0009_autonomous_automation.sql` and `0010_article_audit_log.sql`. The schedule is defined in the Worker config but does not run until that Worker is deployed.
 
 **Operational limitation:** this first scheduler scans every category but publishes no more than one article per three-hour cycle. It is not a promise of one article per category per cycle. The trusted-domain allowlist and Google News RSS discovery may return no eligible stories; in that case it deliberately publishes nothing. The current daily report is stored in D1 and exposed to authenticated admins; it is not emailed or pushed as a notification.
