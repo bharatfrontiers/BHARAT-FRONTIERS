@@ -95,20 +95,22 @@ The scheduled runner is a separate Cloudflare Worker because Pages Functions do 
 
 The cron expressions in configuration are not proof that the Worker is deployed or that cron executions have occurred.
 
-### Deployment prerequisites — not yet activated
+### Preview-first deployment prerequisites — production remains protected
 
-1. Confirm the configured database ID in the Cloudflare dashboard and inspect pending migrations:
-   `npx wrangler d1 migrations list bharat-frontiers-db --remote --config automation-worker/wrangler.toml`
-2. Back up the remote D1 database before applying migrations. Then apply all pending migrations, including migrations `0008_claim_level_evidence.sql` through `0012_lock_owner_token.sql` in order:
-   `npx wrangler d1 migrations apply bharat-frontiers-db --remote --config automation-worker/wrangler.toml`
-3. Confirm the Pages project has the `DB` and `AI` bindings and an `ADMIN_KEY` secret. Set the Pages secret through the Cloudflare dashboard or `wrangler pages secret put ADMIN_KEY --project-name bharat-frontiers`.
-4. Set the scheduled Worker secret to the **same secret value** as the Pages `ADMIN_KEY`:
-   `npx wrangler secret put ADMIN_KEY --config automation-worker/wrangler.toml`
-5. Merge the reviewed PR so the Pages production deployment contains the new API endpoints. Do not deploy the scheduler against the old production API.
-6. From the repository root, deploy the separate scheduled Worker:
-   `npx wrangler deploy --config automation-worker/wrangler.toml`
-7. Confirm the Worker `/health` endpoint, manually inspect the first run, and verify `agent_runs` and `editorial_reports` before treating autonomous publishing as active.
+1. Apply migrations to the **separate Preview D1 database only**. The dedicated config contains the Preview database ID and does not point at production:
+   `npx wrangler d1 migrations list bharat-frontiers-preview-db --remote --config wrangler.preview-migrations.jsonc`
+2. After confirming the target is `bharat-frontiers-preview-db`, apply the migrations:
+   `npx wrangler d1 migrations apply bharat-frontiers-preview-db --remote --config wrangler.preview-migrations.jsonc`
+3. Confirm the Pages Preview environment has the Preview D1 binding, Workers AI binding, and an `ADMIN_KEY` secret. Set the Preview Pages secret in Cloudflare Dashboard without sharing it in chat.
+4. The isolated Preview Worker config is `automation-worker/wrangler.preview.toml`. Set its `ADMIN_KEY` secret to the same value as the Pages Preview secret, then deploy:
+   `npx wrangler secret put ADMIN_KEY --config automation-worker/wrangler.preview.toml`
+   `npx wrangler deploy --config automation-worker/wrangler.preview.toml`
+   This Preview config has no cron triggers and binds only to Preview D1.
+5. The Preview Worker exposes a manual `POST /run` endpoint only when `ALLOW_MANUAL_RUN=true`; it requires the `X-Admin-Key` header. Use it to exercise discovery, generation, publication, and monthly issue assembly against Preview. The normal production Worker config does not enable this endpoint.
+6. Verify the Preview database records, published Preview article, monthly issue, and editorial report. Also verify the public Preview site displays the article correctly.
+7. Only after the Preview end-to-end test passes should production be considered. Production migration, merge, Pages deployment, Worker deployment, and cron activation are separate release actions and require explicit approval. Back up production D1 before any production migration. Do not use the Preview migration config for production.
 
-Do not deploy the Worker before applying all required migrations `0008_claim_level_evidence.sql` through `0012_lock_owner_token.sql` in order. The schedule is defined in the Worker config but does not run until that Worker is deployed.
+Do not deploy the production Worker config `automation-worker/wrangler.toml` or apply migrations to `bharat-frontiers-db` as part of Preview testing.
+
 
 **Operational limitation:** this first scheduler scans every category but publishes no more than one article per three-hour cycle. It is not a promise of one article per category per cycle. The trusted-domain allowlist and Google News RSS discovery may return no eligible stories; in that case it deliberately publishes nothing. The current daily report is stored in D1 and exposed to authenticated admins; it is not emailed or pushed as a notification.
