@@ -48,6 +48,13 @@ const TRUSTED = [
   { domain: "frontiersin.org", type: "research" },
   { domain: "mdpi.com", type: "research" },
   { domain: "cambridge.org", type: "research" },
+  { domain: "indianexpress.com", type: "news" },
+  { domain: "thehindu.com", type: "news" },
+  { domain: "business-standard.com", type: "business-news" },
+  { domain: "livemint.com", type: "business-news" },
+  { domain: "hindustantimes.com", type: "news" },
+  { domain: "indiatoday.in", type: "news" },
+  { domain: "news18.com", type: "news" },
 ];
 
 function domainInfo(url) {
@@ -108,7 +115,29 @@ async function resolveGoogleNewsUrl(value) {
   if (!valid) return null;
   let parsed;
   try { parsed = new URL(valid); } catch { return null; }
-  if (parsed.hostname.toLowerCase() !== "news.google.com") return domainInfo(valid) ? valid : null;
+
+  const hostname = parsed.hostname.toLowerCase();
+  if (hostname === "www.bing.com" || hostname === "bing.com") {
+    if (parsed.pathname.toLowerCase() !== "/news/apiclick.aspx") return null;
+    const target = safeUrl(parsed.searchParams.get("url") || "");
+    if (!target) return null;
+    try {
+      const destination = new URL(target);
+      if (destination.protocol !== "https:" || destination.username || destination.password) return null;
+      return domainInfo(destination.href) ? destination.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  if (hostname !== "news.google.com") {
+    try {
+      const direct = new URL(valid);
+      return direct.protocol === "https:" && !direct.username && !direct.password && domainInfo(valid) ? valid : null;
+    } catch {
+      return null;
+    }
+  }
   const match = parsed.pathname.match(/\/(?:rss\/)?(?:articles|read)\/([^/]+)/i);
   if (!match) return null;
   const controller = new AbortController();
