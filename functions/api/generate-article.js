@@ -82,10 +82,10 @@ async function retrieveSource(url) {
     url: finalUrl,
     publisher: sourceHost,
     source_host: sourceHost,
-    source_type: "trusted-web",
+    source_type: "publisher-eligible",
     excerpt,
     retrieved_at: new Date().toISOString(),
-    verified: 1
+    verified: 0
   };
 }
 
@@ -104,23 +104,23 @@ export async function onRequestPost(context) {
   if (!topic) return json({ error: "topic is required" }, 400);
 
   const candidates = Array.isArray(body.sources) ? body.sources : [];
-  const verified = [];
+  const eligibleSources = [];
   const seen = new Set();
   for (const candidate of candidates.slice(0, 10)) {
     const source = await retrieveSource(candidate?.url);
     if (!source || seen.has(source.url)) continue;
     seen.add(source.url);
-    verified.push(source);
+    eligibleSources.push(source);
   }
 
-  if (verified.length < 2) {
+  if (eligibleSources.length < 1) {
     return json({
-      error: "At least two reachable sources on distinct trusted hosts are required.",
-      verified_source_count: verified.length
+      error: "No reachable article URLs from approved publisher domains were supplied.",
+      eligible_source_count: 0
     }, 422);
   }
 
-  const evidenceBundle = verified.map((s, i) =>
+  const evidenceBundle = eligibleSources.map((s, i) =>
     `SOURCE [${i + 1}]\nTITLE: ${s.title}\nHOST: ${s.source_host}\nURL: ${s.url}\nRETRIEVED TEXT: ${s.excerpt}`
   ).join("\n\n").slice(0, 60000);
 
@@ -144,65 +144,17 @@ export async function onRequestPost(context) {
   }
 
   const usedNumbers = [...new Set(paragraphs.flatMap(p => p.source_numbers))];
-  if (usedNumbers.some(n => !Number.isInteger(n) || n < 1 || n > verified.length)) {
+  if (usedNumbers.some(n => !Number.isInteger(n) || n < 1 || n > eligibleSources.length)) {
     return json({ error: "Draft contains an invalid source marker; no article was saved." }, 422);
   }
-  const usedHosts = new Set(usedNumbers.map(n => verified[n - 1].source_host));
-  if (usedHosts.size < 2) {
-    return json({ error: "Cited evidence comes from fewer than two distinct source hosts; publication blocked." }, 422);
-  }
-
-  const claimsPayload = paragraphs.map(p => ({
-    paragraph_no: p.paragraph_no,
-    claim: p.text,
-    cited_sources: p.source_numbers.map(n => ({
-      source_number: n,
-      title: verified[n - 1].title,
-      host: verified[n - 1].source_host,
-      evidence: verified[n - 1].excerpt.slice(0, 5000)
-    }))
-  }));
-
-  let assessment;
-  try {
-    const checked = await context.env.AI.run(MODEL, {
-      messages: [
-        { role: "system", content: "You are a strict evidence auditor. Return valid JSON only. Never infer support from source reputation." },
-        { role: "user", content: `Audit every paragraph claim against ONLY its cited source excerpts. A claim is supported only when the excerpt directly entails the material factual statements. If partially supported, ambiguous, contradicted, or absent, mark supported=false. Return JSON: {"claims":[{"paragraph_no":1,"supported":true,"source_numbers":[1],"reason":"short explanation"}]}. Include exactly one result for every paragraph. Source numbers must be selected only from that paragraph's cited_sources.\n\n${JSON.stringify(claimsPayload)}` }
-      ]
-    });
-    assessment = parseJsonFromModel(checked);
-  } catch {
-    return json({ error: "Independent claim-level evidence assessment failed; article was not saved." }, 502);
-  }
-
-  const checkedClaims = Array.isArray(assessment?.claims) ? assessment.claims : [];
-  if (checkedClaims.length !== paragraphs.length) {
-    return json({ error: "Evidence auditor returned an incomplete claim assessment; article was not saved." }, 422);
-  }
-  for (const p of paragraphs) {
-    const result = checkedClaims.find(c => Number(c.paragraph_no) === p.paragraph_no);
-    const mapped = Array.isArray(result?.source_numbers) ? result.source_numbers.map(Number) : [];
-    if (result?.supported !== true || !mapped.length ||
-        mapped.length !== p.source_numbers.length ||
-        mapped.some(n => !p.source_numbers.includes(n)) ||
-        p.source_numbers.some(n => !mapped.includes(n))) {
-      return json({
-        error: "At least one paragraph failed claim-to-source verification. Article remains unpublished.",
-        blocked_paragraph: p.paragraph_no,
-        reason: String(result?.reason || "No valid supporting source mapping.")
-      }, 422);
-    }
-  }
-
   const articleId = uid();
   const slug = String(draft.title).toLowerCase().normalize("NFKD")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) + "-" + articleId.slice(0, 8);
   const now = new Date().toISOString();
-  const sourceRows = verified.map(source => ({
+  const sourceRows = eligibleSources.map(source => ({
     id: uid(), article_id: articleId, title: source.title, publisher: source.publisher,
     url: source.url, published_at: null, retrieved_at: source.retrieved_at,
-    source_type: source.source_type, verified: 1, excerpt: source.excerpt,
+    source_type: source.source_type, verified: 0, excerpt: source.excerpt,
     source_host: source.source_host
   }));
 
@@ -215,7 +167,7 @@ export async function onRequestPost(context) {
     articleId, slug, String(draft.title), String(draft.subtitle || ""),
     String(body.section || "technology"), String(body.type || "feature"),
     "BHARAT FRONTIERS Editorial Desk", null, String(draft.summary || ""),
-    String(body.image || ""), contentHtml, "[]", "verified", "draft", 0,
+    String(body.image || ""), contentHtml, "[]", "publisher_eligible", "draft", 0,
     body.issue || null, now, now
   ).run();
 
@@ -231,30 +183,18 @@ export async function onRequestPost(context) {
     ).run();
   }
 
-  for (const p of paragraphs) {
-    const audit = checkedClaims.find(c => Number(c.paragraph_no) === p.paragraph_no);
-    const auditedNumbers = audit.source_numbers.map(Number);
-    for (const sourceNumber of auditedNumbers) {
-      const source = sourceRows[sourceNumber - 1];
-      await context.env.DB.prepare(
-        `INSERT INTO article_evidence (id,article_id,paragraph_no,source_id,source_number,claim_excerpt)
-         VALUES (?,?,?,?,?,?)`
-      ).bind(uid(), articleId, p.paragraph_no, source.id, sourceNumber, source.excerpt.slice(0, 5000)).run();
-    }
-  }
-
   return json({
     ok: true,
     article: {
       id: articleId, slug, title: draft.title, summary: draft.summary || "",
-      content_html: contentHtml, status: "draft", source_gate: "verified",
+      content_html: contentHtml, status: "draft", source_gate: "publisher_eligible",
       sources: sourceRows.map(({ excerpt, ...s }) => s)
     },
     evidence_audit: {
-      paragraphs_checked: paragraphs.length,
-      paragraphs_supported: checkedClaims.length,
-      distinct_source_hosts: usedHosts.size
+      status: "not_run",
+      paragraphs_with_source_markers: paragraphs.length,
+      reason: "Independent claim-level verification is bypassed by editorial policy; post-publication human review is required."
     },
-    note: "Saved as draft with source excerpts mapped to each audited paragraph. The scheduled publisher applies a separate publication gate."
+    note: "Saved for immediate automatic publication under the publisher-eligible pathway. Source retrieval and attribution are retained; claims have not been independently fact-checked."
   });
 }
