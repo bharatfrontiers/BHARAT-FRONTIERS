@@ -4,7 +4,11 @@ const TRUSTED_HOSTS = [
   "gov.in","nic.in","isro.gov.in","dst.gov.in","meity.gov.in","pib.gov.in",
   "niti.gov.in","education.gov.in","dos.gov.in","drdo.gov.in","csir.res.in",
   "iisc.ac.in","iit.ac.in","who.int","un.org","worldbank.org","oecd.org",
-  "wto.org","nature.com","science.org","ieee.org","acm.org"
+  "wto.org","nature.com","science.org","ieee.org","acm.org",
+  "reuters.com","apnews.com","bbc.com","bbc.co.uk","afp.com","ptinews.com","pti.in","npr.org","dw.com",
+  "sciencedirect.com","cell.com","springer.com","link.springer.com","plos.org","bmj.com",
+  "thelancet.com","nejm.org","jamanetwork.com","academic.oup.com","onlinelibrary.wiley.com",
+  "tandfonline.com","frontiersin.org","mdpi.com","cambridge.org"
 ];
 
 function hostOf(value) {
@@ -55,7 +59,7 @@ export async function onRequestPost(context) {
   }
 
   const sources = await context.env.DB.prepare(
-    `SELECT id,url,source_host FROM sources
+    `SELECT id,url,source_host,excerpt FROM sources
      WHERE article_id=? AND verified=1`
   ).bind(id).all();
   const sourceRows = sources.results || [];
@@ -65,8 +69,10 @@ export async function onRequestPost(context) {
 
   const sourceById = new Map();
   for (const source of sourceRows) {
+    let protocol = "";
+    try { protocol = new URL(source.url).protocol; } catch {}
     const host = hostOf(source.url);
-    if (!host || !trustedHost(host) || host !== String(source.source_host || "").toLowerCase()) {
+    if (protocol !== "https:" || !host || !trustedHost(host) || host !== String(source.source_host || "").toLowerCase() || String(source.excerpt || "").trim().length < 500) {
       return json({ error: "Publication blocked: a verified source has an invalid URL, untrusted final host, or inconsistent host metadata." }, 422);
     }
     sourceById.set(source.id, { ...source, host });
@@ -105,10 +111,10 @@ export async function onRequestPost(context) {
     if (exactMappings.size !== paragraph.markers.length ||
         paragraph.markers.some(number => {
           const mapping = exactMappings.get(number);
-          return !mapping || !sourceById.has(mapping.source_id) || !String(mapping.claim_excerpt || "").trim();
+          const source = mapping && sourceById.get(mapping.source_id);\n          return !source || String(mapping.claim_excerpt || "") !== String(source.excerpt || "").slice(0, 5000);
         })) {
       return json({
-        error: "Publication blocked: every citation marker must map to its exact verified source record and a non-empty claim excerpt.",
+        error: "Publication blocked: every citation marker must map to the exact stored source excerpt used during claim assessment.",
         paragraph: paragraph.paragraph_no
       }, 422);
     }
