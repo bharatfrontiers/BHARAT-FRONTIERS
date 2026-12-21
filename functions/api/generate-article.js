@@ -241,9 +241,9 @@ export async function onRequestPost(context) {
     for (const sourceNumber of p.source_numbers) {
       const source = sourceRows[sourceNumber - 1];
       await context.env.DB.prepare(
-        `INSERT INTO article_evidence (id,article_id,paragraph_no,source_id,claim_excerpt)
-         VALUES (?,?,?,?,?)`
-      ).bind(uid(), articleId, p.paragraph_no, source.id, p.text).run();
+        `INSERT INTO article_evidence (id,article_id,paragraph_no,source_id,source_number,claim_excerpt)
+         VALUES (?,?,?,?,?,?)`
+      ).bind(uid(), articleId, p.paragraph_no, source.id, sourceNumber, p.text).run();
     }
   }
 
