@@ -1,0 +1,23 @@
+name: Automation worker syntax checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [automation/autonomous-publishing-foundation]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check automation-worker/src/index.js
+          node --check functions/api/automation-reports.js
+          node --check functions/api/generate-article.js
+      - name: Check patch whitespace
+        run: git diff --check origin/main...HEAD
