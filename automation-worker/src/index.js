@@ -180,7 +180,6 @@ async function runDiscovery(env, scheduledTime) {
           });
         }
       }
-      }
     }
 
     const finished = nowIso();
