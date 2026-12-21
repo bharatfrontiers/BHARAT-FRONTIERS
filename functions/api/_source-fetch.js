@@ -13,7 +13,7 @@ const TRUSTED_SOURCE_HOSTS = [
 ];
 
 export function sourceHost(value) {
-  try { return new URL(value).hostname.toLowerCase().replace(/^www\\./, ""); }
+  try { const host = new URL(value).hostname.toLowerCase(); return host.startsWith("www.") ? host.slice(4) : host; }
   catch { return ""; }
 }
 
@@ -25,7 +25,7 @@ function checkedHttpsUrl(value, allowlist) {
   try {
     const url = new URL(String(value));
     if (url.protocol !== "https:" || url.username || url.password) return null;
-    const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+    const rawHost = url.hostname.toLowerCase();\n    const host = rawHost.startsWith("www.") ? rawHost.slice(4) : rawHost;
     if (!isTrustedSourceHost(host, allowlist)) return null;
     return url;
   } catch {
@@ -94,7 +94,7 @@ export async function fetchTrustedHtml(value, options = {}) {
       const body = await readLimited(response, maxBytes);
       return {
         url: current.href,
-        host: current.hostname.toLowerCase().replace(/^www\\./, ""),
+        host: current.hostname.toLowerCase().startsWith("www.") ? current.hostname.slice(4).toLowerCase() : current.hostname.toLowerCase(),
         contentType,
         body
       };
