@@ -65,7 +65,7 @@ For local bindings, Wrangler supports D1 and AI flags, e.g. `--d1 DB=<DATABASE_I
 
 ## Important
 
-The supplied placeholder D1/R2 IDs must be replaced with real Cloudflare resources before deployment. Do not claim the live AI workflow is active until those bindings have been configured and tested.
+The Pages and scheduled-Worker Wrangler configurations currently contain the same D1 database ID (`c161da05-6866-4c0a-91e4-39b4885c3a0b`). This value is configured in source control but has not been independently verified against the active Cloudflare account in this implementation session. Confirm that the database exists and that the Pages project has the matching `DB`, `AI`, and `ADMIN_KEY` bindings/secrets before deployment. Do not claim the live AI workflow is active until those bindings have been tested.
 
 
 ## Evidence gate implementation status
@@ -103,14 +103,17 @@ The scheduled runner is intentionally a separate Cloudflare Worker. Pages Functi
 
 ### Deployment prerequisites — not yet activated
 
-1. Apply the new D1 migration from the repository root:
+1. Confirm the configured database ID in the Cloudflare dashboard and inspect pending migrations:
+   `npx wrangler d1 migrations list bharat-frontiers-db --remote --config automation-worker/wrangler.toml`
+2. Back up the remote D1 database before applying migrations. Then apply all pending migrations, including `0008_claim_level_evidence.sql`, `0009_autonomous_automation.sql`, and `0010_article_audit_log.sql`:
    `npx wrangler d1 migrations apply bharat-frontiers-db --remote --config automation-worker/wrangler.toml`
-2. Set the scheduled Worker secret to the **same value** as the Pages `ADMIN_KEY` secret:
+3. Confirm the Pages project has the `DB` and `AI` bindings and an `ADMIN_KEY` secret. Set the Pages secret through the Cloudflare dashboard or `wrangler pages secret put ADMIN_KEY --project-name bharat-frontiers`.
+4. Set the scheduled Worker secret to the **same secret value** as the Pages `ADMIN_KEY`:
    `npx wrangler secret put ADMIN_KEY --config automation-worker/wrangler.toml`
-3. Confirm the Pages project has the `DB`, `AI`, and `ADMIN_KEY` bindings/secrets configured.
-4. Deploy the separate scheduled Worker:
+5. Merge the reviewed PR so the Pages production deployment contains the new API endpoints. Do not deploy the scheduler against the old production API.
+6. From the repository root, deploy the separate scheduled Worker:
    `npx wrangler deploy --config automation-worker/wrangler.toml`
-5. Confirm the Worker health endpoint and first scheduled run, then inspect `agent_runs` and `editorial_reports`.
+7. Confirm the Worker `/health` endpoint, manually inspect the first run, and verify `agent_runs` and `editorial_reports` before treating autonomous publishing as active.
 
 Do not deploy the Worker before applying migrations `0009_autonomous_automation.sql` and `0010_article_audit_log.sql`. The schedule is defined in the Worker config but does not run until that Worker is deployed.
 
