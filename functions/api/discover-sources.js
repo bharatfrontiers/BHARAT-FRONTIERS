@@ -103,9 +103,56 @@ function decodeXml(value = "") {
     .replace(/&#x27;/gi, "'");
 }
 
+async function resolveGoogleNewsUrl(value) {
+  const valid = safeUrl(value);
+  if (!valid) return null;
+  let parsed;
+  try { parsed = new URL(valid); } catch { return null; }
+  if (parsed.hostname.toLowerCase() !== "news.google.com") return domainInfo(valid) ? valid : null;
+  const match = parsed.pathname.match(/\/(?:rss\/)?(?:articles|read)\/([^/]+)/i);
+  if (!match) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const articleId = decodeURIComponent(match[1]);
+    const page = await fetch("https://news.google.com/rss/articles/" + articleId, {
+      redirect: "follow", signal: controller.signal,
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; BHARAT-FRONTIERS/1.0)" }
+    });
+    if (!page.ok) return null;
+    const html = await page.text();
+    if (html.length > 1000000) return null;
+    const signature = html.match(/data-n-a-sg=["']([^"']+)["']/i)?.[1];
+    const timestamp = html.match(/data-n-a-ts=["']([^"']+)["']/i)?.[1];
+    const resolvedId = html.match(/data-n-a-id=["']([^"']+)["']/i)?.[1] || articleId;
+    if (!signature || !timestamp || !Number.isFinite(Number(timestamp))) return null;
+    const inner = ["garturlreq", [["X", "X", ["X", "X"], null, null, 1, 1, "IN:en", null, 1, null, null, null, null, null, 0, 1], "X", "X", 1, [1, 1, 1], 1, 1, null, 0, 0, null, 0], resolvedId, Number(timestamp), signature];
+    const form = new URLSearchParams({ "f.req": JSON.stringify([[['Fbv4je', JSON.stringify(inner), null, 'generic']]]) });
+    const response = await fetch("https://news.google.com/_/DotsSplashUi/data/batchexecute?rpcids=Fbv4je", {
+      method: "POST", redirect: "follow", signal: controller.signal,
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; BHARAT-FRONTIERS/1.0)", "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+      body: form.toString()
+    });
+    if (!response.ok) return null;
+    const raw = await response.text();
+    const start = raw.indexOf("[[");
+    if (start < 0) return null;
+    const rows = JSON.parse(raw.slice(start));
+    const encoded = rows?.[0]?.[2];
+    if (typeof encoded !== "string") return null;
+    const decoded = JSON.parse(encoded);
+    const publisherUrl = safeUrl(decoded?.[1]);
+    if (!publisherUrl || new URL(publisherUrl).protocol !== "https:" || !domainInfo(publisherUrl)) return null;
+    return publisherUrl;
+  } catch { return null; }
+  finally { clearTimeout(timer); }
+}
+
 async function inspect(url) {
-  const fetched = await fetchTrustedHtml(url, {
-    allowlist: [...TRUSTED.map(item => item.domain), "news.google.com"],
+  const publisherUrl = await resolveGoogleNewsUrl(url);
+  if (!publisherUrl) return null;
+  const fetched = await fetchTrustedHtml(publisherUrl, {
+    allowlist: TRUSTED.map(item => item.domain),
     maxBytes: 1_000_000,
     timeoutMs: 9_000
   });
@@ -129,7 +176,7 @@ async function inspect(url) {
     url: fetched.url,
     publisher: info.domain,
     source_type: info.type,
-    verified: 1,
+    verified: 0,
     published_at: published,
     retrieved_at: new Date().toISOString()
   };
@@ -225,30 +272,26 @@ export async function onRequestPost(context) {
   ];
 
   const sources = [];
+  const inspectedCandidates = uniqueCandidates.slice(0, 12);
+  let inspectedCount = 0;
 
-  for (
-    const candidate
-    of uniqueCandidates.slice(0, 20)
-  ) {
-
-    const source =
-      await inspect(candidate);
-
-    if (source) {
-      sources.push(source);
-    }
-
-    if (sources.length >= 10) {
-      break;
-    }
+  for (let i = 0; i < inspectedCandidates.length; i += 4) {
+    const batch = inspectedCandidates.slice(i, i + 4);
+    const results = await Promise.all(batch.map(candidate => inspect(candidate)));
+    inspectedCount += batch.length;
+    sources.push(...results.filter(Boolean));
+    if (sources.length >= 8) break;
   }
 
   return json({
     ok: true,
     topic,
-    sources: sources.slice(0, 10),
+    candidate_count: uniqueCandidates.length,
+    inspected_count: inspectedCount,
+    rejected_count: inspectedCount - sources.length,
+    sources: sources.slice(0, 8),
     message: sources.length
-      ? "Verified source candidates returned."
-      : "No verified trusted sources were found."
+      ? "Publisher-eligible source candidates returned; independent claim verification has not been performed."
+      : "No publisher-eligible article URLs could be resolved from the approved source domains."
   });
 }
