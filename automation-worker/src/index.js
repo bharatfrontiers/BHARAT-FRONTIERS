@@ -81,9 +81,14 @@ async function runDiscovery(env, scheduledTime) {
     "INSERT INTO agent_runs(id,command,status,started_at,message) VALUES(?,?,?,?,?)"
   ).bind(runId, "scheduled-discovery-publish", "running", started, "Scheduled run started.").run();
 
+  const scheduledAtMs = Number(scheduledTime);
+  const effectiveScheduledAt = Number.isFinite(scheduledAtMs) && scheduledAtMs > 0
+    ? scheduledAtMs
+    : Date.now();
+
   const summary = {
     run_id: runId,
-    scheduled_at: new Date(scheduledTime).toISOString(),
+    scheduled_at: new Date(effectiveScheduledAt).toISOString(),
     categories_scanned: 0,
     categories_with_candidates: 0,
     duplicate_candidates_skipped: 0,
@@ -98,7 +103,7 @@ async function runDiscovery(env, scheduledTime) {
     const candidates = [];
     // Rotate through the full editorial taxonomy in overlapping groups so each
     // three-hour cycle remains bounded while every category is revisited regularly.
-    const cycleIndex = Math.floor(Number(scheduledTime) / (3 * 60 * 60 * 1000)) % CATEGORIES.length;
+    const cycleIndex = Math.floor(effectiveScheduledAt / (3 * 60 * 60 * 1000)) % CATEGORIES.length;
     const categoriesForRun = Array.from(
       { length: Math.min(7, CATEGORIES.length) },
       (_, index) => CATEGORIES[(cycleIndex + index) % CATEGORIES.length]
