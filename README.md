@@ -66,3 +66,25 @@ For local bindings, Wrangler supports D1 and AI flags, e.g. `--d1 DB=<DATABASE_I
 ## Important
 
 The supplied placeholder D1/R2 IDs must be replaced with real Cloudflare resources before deployment. Do not claim the live AI workflow is active until those bindings have been configured and tested.
+
+
+## Evidence gate implementation status
+
+The autonomous-publishing foundation is being introduced on a separate branch. The claim-evidence workflow now:
+
+- re-fetches candidate source URLs and validates the final redirect host against the trusted-domain allowlist;
+- stores retrieved source excerpts and source-host metadata;
+- requires source markers on each article paragraph;
+- asks an evidence-audit pass to assess each paragraph against its cited excerpts;
+- stores paragraph-to-source mappings in `article_evidence`;
+- blocks publication when mappings are missing, source hosts are not distinct, or a paragraph lacks a passing assessment;
+- invalidates the evidence gate and removes prior mappings when an administrator edits article body content;
+- prevents the ordinary article-edit endpoint from setting an article directly to `published`.
+
+**Important limitation:** automated language-model evidence assessment is a screening control, not proof of factual truth or source independence. Two different domains may repeat the same underlying report. High-impact, medical, legal, safety, election, or conflict claims require stronger primary-source corroboration and/or editorial escalation. A passing machine check must not be described as a guarantee of correctness.
+
+Monthly batch generation currently creates drafts with a blocked source gate. It does not bypass the claim-level evidence workflow.
+
+## Deployment status
+
+This branch is implementation work only. The production site has not been changed by these commits. Scheduled discovery, automatic publication, daily reports, monthly issue publication, and Cloudflare deployment must remain disabled until migrations, API behavior, frontend data paths, cron handlers, and end-to-end tests have been completed and verified against the configured Cloudflare D1/Workers AI environment.
