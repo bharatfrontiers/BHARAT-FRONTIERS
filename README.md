@@ -30,7 +30,7 @@ Scheduled Worker
 → assemble/update the current monthly issue
 → human editorial review and correction after publication
 
-The editor can edit the generated material before publication.
+Editors review and correct the automatically published material afterward; this workflow does not wait for pre-publication approval.
 
 ## AI image generation
 
@@ -38,7 +38,7 @@ Workers AI supports text-to-image models such as FLUX.1 schnell. The package inc
 
 
 ## Comments & Queries
-- Every published, source-verified article includes a Comments & Queries section.
+- Every published article includes a Comments & Queries section.
 - No reader login and no e-mail verification are required.
 - Name and e-mail are mandatory for submission.
 - The e-mail address is stored for editorial response only and is never displayed publicly.
@@ -99,7 +99,7 @@ The cron expressions in configuration are not proof that the Worker is deployed 
 
 1. Confirm the configured database ID in the Cloudflare dashboard and inspect pending migrations:
    `npx wrangler d1 migrations list bharat-frontiers-db --remote --config automation-worker/wrangler.toml`
-2. Back up the remote D1 database before applying migrations. Then apply all pending migrations, including `0008_claim_level_evidence.sql`, `0009_autonomous_automation.sql`, `0010_article_audit_log.sql`, and `0011_evidence_source_number.sql`:
+2. Back up the remote D1 database before applying migrations. Then apply all pending migrations, including migrations `0008_claim_level_evidence.sql` through `0012_lock_owner_token.sql` in order:
    `npx wrangler d1 migrations apply bharat-frontiers-db --remote --config automation-worker/wrangler.toml`
 3. Confirm the Pages project has the `DB` and `AI` bindings and an `ADMIN_KEY` secret. Set the Pages secret through the Cloudflare dashboard or `wrangler pages secret put ADMIN_KEY --project-name bharat-frontiers`.
 4. Set the scheduled Worker secret to the **same secret value** as the Pages `ADMIN_KEY`:
@@ -109,6 +109,6 @@ The cron expressions in configuration are not proof that the Worker is deployed 
    `npx wrangler deploy --config automation-worker/wrangler.toml`
 7. Confirm the Worker `/health` endpoint, manually inspect the first run, and verify `agent_runs` and `editorial_reports` before treating autonomous publishing as active.
 
-Do not deploy the Worker before applying migrations `0008_claim_level_evidence.sql` through `0011_evidence_source_number.sql` in order. The schedule is defined in the Worker config but does not run until that Worker is deployed.
+Do not deploy the Worker before applying all required migrations `0008_claim_level_evidence.sql` through `0012_lock_owner_token.sql` in order. The schedule is defined in the Worker config but does not run until that Worker is deployed.
 
 **Operational limitation:** this first scheduler scans every category but publishes no more than one article per three-hour cycle. It is not a promise of one article per category per cycle. The trusted-domain allowlist and Google News RSS discovery may return no eligible stories; in that case it deliberately publishes nothing. The current daily report is stored in D1 and exposed to authenticated admins; it is not emailed or pushed as a notification.
