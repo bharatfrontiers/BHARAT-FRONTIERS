@@ -17,7 +17,7 @@ const TRUSTED = [
 
 const uid = () => crypto.randomUUID();
 const hostOf = value => {
-  try { return new URL(value).hostname.toLowerCase().replace(/^www\\./, ""); }
+  try { return new URL(value).hostname.toLowerCase().replace(/^www\./, ""); }
   catch { return ""; }
 };
 const trustedHost = host => TRUSTED.some(d => host === d || host.endsWith("." + d));
@@ -27,15 +27,15 @@ const textOnly = value => String(value || "")
   .replace(/&amp;/gi, "&")
   .replace(/&quot;/gi, '"')
   .replace(/&#39;/gi, "'")
-  .replace(/\\s+/g, " ")
+  .replace(/\s+/g, " ")
   .trim();
 
 function safeArticleHtml(value) {
   let html = String(value || "")
-    .replace(/<script[\\s\\S]*?<\\/script>/gi, "")
-    .replace(/<style[\\s\\S]*?<\\/style>/gi, "")
-    .replace(/<(iframe|object|embed|form)[^>]*>[\\s\\S]*?<\\/\\1>/gi, "");
-  html = html.replace(/<\\/?([a-z0-9]+)\\b[^>]*>/gi, (tag, name) => {
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<(iframe|object|embed|form)[^>]*>[\s\S]*?<\/\1>/gi, "");
+  html = html.replace(/<\/?([a-z0-9]+)\b[^>]*>/gi, (tag, name) => {
     const n = name.toLowerCase();
     if (!["p", "h2", "h3", "strong", "em", "ul", "ol", "li", "blockquote"].includes(n)) return "";
     return tag.startsWith("</") ? `</${n}>` : `<${n}>`;
@@ -44,10 +44,10 @@ function safeArticleHtml(value) {
 }
 
 function extractParagraphs(html) {
-  return [...String(html).matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi)]
+  return [...String(html).matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
     .map((match, index) => {
       const raw = match[1];
-      const numbers = [...raw.matchAll(/\\[(\\d+)\\]/g)].map(m => Number(m[1]));
+      const numbers = [...raw.matchAll(/\[(\d+)\]/g)].map(m => Number(m[1]));
       return { paragraph_no: index + 1, text: textOnly(raw), source_numbers: [...new Set(numbers)] };
     })
     .filter(p => p.text);
@@ -69,18 +69,18 @@ async function retrieveSource(url) {
     const contentType = (response.headers.get("content-type") || "").toLowerCase();
     if (!contentType.includes("text/html")) return null;
     const html = await response.text();
-    const title = (html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || finalUrl)
-      .replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim();
+    const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || finalUrl)
+      .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     const excerpt = html
-      .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
-      .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
-      .replace(/<noscript[\\s\\S]*?<\\/noscript>/gi, " ")
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
       .replace(/<[^>]+>/g, " ")
       .replace(/&nbsp;/gi, " ")
       .replace(/&amp;/gi, "&")
       .replace(/&quot;/gi, '"')
       .replace(/&#39;/gi, "'")
-      .replace(/\\s+/g, " ").trim().slice(0, 14000);
+      .replace(/\s+/g, " ").trim().slice(0, 14000);
     if (excerpt.length < 500) return null;
     return {
       title,
@@ -129,15 +129,15 @@ export async function onRequestPost(context) {
   }
 
   const evidenceBundle = verified.map((s, i) =>
-    `SOURCE [${i + 1}]\\nTITLE: ${s.title}\\nHOST: ${s.source_host}\\nURL: ${s.url}\\nRETRIEVED TEXT: ${s.excerpt}`
-  ).join("\\n\\n").slice(0, 60000);
+    `SOURCE [${i + 1}]\nTITLE: ${s.title}\nHOST: ${s.source_host}\nURL: ${s.url}\nRETRIEVED TEXT: ${s.excerpt}`
+  ).join("\n\n").slice(0, 60000);
 
   let draft;
   try {
     const generated = await context.env.AI.run(MODEL, {
       messages: [
         { role: "system", content: "Return valid JSON only. Do not invent evidence." },
-        { role: "user", content: `Write a neutral, factual article about: ${topic}. Use only the supplied source text. Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources.\\n\\n${evidenceBundle}` }
+        { role: "user", content: `Write a neutral, factual article about: ${topic}. Use only the supplied source text. Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources.\n\n${evidenceBundle}` }
       ]
     });
     draft = parseJsonFromModel(generated);
@@ -176,7 +176,7 @@ export async function onRequestPost(context) {
     const checked = await context.env.AI.run(MODEL, {
       messages: [
         { role: "system", content: "You are a strict evidence auditor. Return valid JSON only. Never infer support from source reputation." },
-        { role: "user", content: `Audit every paragraph claim against ONLY its cited source excerpts. A claim is supported only when the excerpt directly entails the material factual statements. If partially supported, ambiguous, contradicted, or absent, mark supported=false. Return JSON: {"claims":[{"paragraph_no":1,"supported":true,"source_numbers":[1],"reason":"short explanation"}]}. Include exactly one result for every paragraph. Source numbers must be selected only from that paragraph's cited_sources.\\n\\n${JSON.stringify(claimsPayload)}` }
+        { role: "user", content: `Audit every paragraph claim against ONLY its cited source excerpts. A claim is supported only when the excerpt directly entails the material factual statements. If partially supported, ambiguous, contradicted, or absent, mark supported=false. Return JSON: {"claims":[{"paragraph_no":1,"supported":true,"source_numbers":[1],"reason":"short explanation"}]}. Include exactly one result for every paragraph. Source numbers must be selected only from that paragraph's cited_sources.\n\n${JSON.stringify(claimsPayload)}` }
       ]
     });
     assessment = parseJsonFromModel(checked);
