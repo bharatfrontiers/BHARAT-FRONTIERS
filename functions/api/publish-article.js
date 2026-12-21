@@ -42,8 +42,75 @@ export async function onRequestPost(context) {
   if (!["draft", "review", "approved"].includes(article.status)) {
     return json({ error: "Article is not in a publishable workflow state" }, 409);
   }
+  if (article.source_gate === "publisher_eligible") {
+    const paragraphs = [...String(article.content_html || "").matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi)]
+      .map((match, index) => ({
+        paragraph_no: index + 1,
+        html: match[1],
+        markers: [...new Set([...match[1].matchAll(/\\[(\\d+)\\]/g)].map(m => Number(m[1])))]
+      }))
+      .filter(p => p.html.replace(/<[^>]+>/g, " ").trim());
+
+    if (paragraphs.length < 2) {
+      return json({ error: "Publication blocked: article has insufficient paragraph structure." }, 422);
+    }
+
+    const sources = await context.env.DB.prepare(
+      `SELECT id,url,source_host,excerpt FROM sources
+       WHERE article_id=? ORDER BY retrieved_at,id`
+    ).bind(id).all();
+    const sourceRows = sources.results || [];
+    if (sourceRows.length < 1) {
+      return json({ error: "Publication blocked: at least one eligible publisher source is required." }, 422);
+    }
+
+    for (const source of sourceRows) {
+      let parsed;
+      try { parsed = new URL(source.url); } catch {}
+      const host = hostOf(source.url);
+      if (!parsed || parsed.protocol !== "https:" || !host || !trustedHost(host) ||
+          host !== String(source.source_host || "").toLowerCase() ||
+          String(source.excerpt || "").trim().length < 500) {
+        return json({ error: "Publication blocked: publisher source URL, host metadata or retrieved article text is invalid." }, 422);
+      }
+    }
+
+    for (const paragraph of paragraphs) {
+      if (!paragraph.markers.length ||
+          paragraph.markers.some(number => !Number.isInteger(number) || number < 1 || number > sourceRows.length)) {
+        return json({
+          error: "Publication blocked: every factual paragraph must contain valid source markers.",
+          paragraph: paragraph.paragraph_no
+        }, 422);
+      }
+    }
+
+    const now = new Date().toISOString();
+    const result = await context.env.DB.prepare(
+      `UPDATE articles
+       SET status='published',published_at=?,updated_at=?
+       WHERE id=? AND status IN ('draft','review','approved') AND source_gate='publisher_eligible'`
+    ).bind(now, now, id).run();
+
+    if (!result.meta?.changes) {
+      return json({ error: "Article status changed during publication; retry." }, 409);
+    }
+
+    return json({
+      ok: true,
+      id,
+      slug: article.slug,
+      status: "published",
+      published_at: now,
+      publication_basis: "publisher_eligible",
+      source_count: sourceRows.length,
+      independent_claim_verification: "not_performed",
+      editorial_review_required: true
+    });
+  }
+
   if (article.source_gate !== "verified") {
-    return json({ error: "Publication blocked: source gate is not verified." }, 422);
+    return json({ error: "Publication blocked: source gate is neither verified nor publisher-eligible." }, 422);
   }
 
   const paragraphs = [...String(article.content_html || "").matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
