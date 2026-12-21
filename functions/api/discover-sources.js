@@ -23,7 +23,7 @@ const TRUSTED = [
   { domain: "nature.com", type: "research" },
   { domain: "science.org", type: "research" },
   { domain: "ieee.org", type: "research" },
-  { domain: "acm.org", type: "research" }
+  { domain: "acm.org", type: "research" },
   { domain: "reuters.com", type: "news-agency" },
   { domain: "apnews.com", type: "news-agency" },
   { domain: "bbc.com", type: "news" },
@@ -116,7 +116,7 @@ async function inspect(url) {
   const title =
     (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ||
       meta(html, "og:title") || fetched.url)
-      .replace(/\\s+/g, " ")
+      .replace(/\s+/g, " ")
       .trim();
   const description = meta(html, "description") || meta(html, "og:description");
   const published = meta(html, "article:published_time") || meta(html, "date") || "";
