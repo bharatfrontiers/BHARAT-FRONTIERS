@@ -215,11 +215,11 @@ async function fetchRssFeed(feed, provider) {
 }
 
 async function discoverGoogleNews(topic) {
-  const googleFeed = \`https://news.google.com/rss/search?q=\${encodeURIComponent(topic + " India")}&hl=en-IN&gl=IN&ceid=IN:en\`;
+  const googleFeed = `https://news.google.com/rss/search?q=${encodeURIComponent(topic + " India")}&hl=en-IN&gl=IN&ceid=IN:en`;
   const google = await fetchRssFeed(googleFeed, "google_news");
   if (google.links.length) return { ...google, diagnostic: { ...google.diagnostic, fallback_used: false } };
 
-  const bingFeed = \`https://www.bing.com/news/search?q=\${encodeURIComponent(topic + " India")}&format=rss&setlang=en-IN&cc=IN\`;
+  const bingFeed = `https://www.bing.com/news/search?q=${encodeURIComponent(topic + " India")}&format=rss&setlang=en-IN&cc=IN`;
   const bing = await fetchRssFeed(bingFeed, "bing_news");
   if (bing.links.length) return { ...bing, diagnostic: { ...bing.diagnostic, fallback_used: true, primary_diagnostic: google.diagnostic } };
   return { links: [], diagnostic: { status: "all_feeds_unavailable", primary_diagnostic: google.diagnostic, fallback_diagnostic: bing.diagnostic } };
