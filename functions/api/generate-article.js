@@ -93,12 +93,16 @@ async function retrieveSource(url) {
     .replace(/&#39;/gi, "'")
     .replace(/\s+/g, " ").trim().slice(0, 14000);
   if (excerpt.length < 500) return null;
+  const journal = html.match(/<meta[^>]+name=["']citation_journal_title["'][^>]+content=["']([^"']+)["']/i)?.[1]
+    || html.match(/<meta[^>]+name=["']citation_publisher["'][^>]+content=["']([^"']+)["']/i)?.[1]
+    || "";
+  const isResearchRecord = /^(pmc\.ncbi\.nlm\.nih\.gov|pubmed\.ncbi\.nlm\.nih\.gov)$/.test(sourceHost);
   return {
     title,
     url: finalUrl,
-    publisher: sourceHost,
+    publisher: textOnly(journal) || sourceHost,
     source_host: sourceHost,
-    source_type: "publisher-eligible",
+    source_type: isResearchRecord ? "research-publication" : "publisher-eligible",
     published_at: sourcePublishedAt(html),
     excerpt,
     retrieved_at: new Date().toISOString(),
@@ -212,7 +216,7 @@ export async function onRequestPost(context) {
      more_info_json,source_gate,status,featured,issue,created_at,updated_at)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
   ).bind(
-    articleId, slug, String(draft.title), String(draft.subtitle || ""),
+    articleId, slug, String(draft.title), String(body.editorial_mode === "original_scientific_story"\n      ? `Research-informed scientific editorial. ${draft.subtitle || ""}`.trim()\n      : draft.subtitle || ""),
     String(body.section || "technology"), String(body.type || "feature"),
     "BHARAT FRONTIERS Editorial Desk", null, String(draft.summary || ""),
     String(body.image || ""), contentHtml, "[]", "publisher_eligible", "draft", 0,
