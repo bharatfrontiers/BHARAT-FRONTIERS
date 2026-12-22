@@ -26,17 +26,26 @@ function hostOf(value) {
 
 async function sitePost(env, path, payload) {
   const base = String(env.SITE_BASE_URL || "").replace(/\/$/, "");
-  if (!base || !env.ADMIN_KEY || !env.CF_ACCESS_CLIENT_ID || !env.CF_ACCESS_CLIENT_SECRET) {
-    throw new Error("SITE_BASE_URL, ADMIN_KEY, CF_ACCESS_CLIENT_ID, or CF_ACCESS_CLIENT_SECRET is missing");
+  if (!base || !env.ADMIN_KEY) throw new Error("SITE_BASE_URL or ADMIN_KEY secret is missing");
+  const hasAccessId = Boolean(env.CF_ACCESS_CLIENT_ID);
+  const hasAccessSecret = Boolean(env.CF_ACCESS_CLIENT_SECRET);
+  if (hasAccessId !== hasAccessSecret) {
+    throw new Error("Both CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET must be configured together");
+  }
+  if (env.REQUIRE_CF_ACCESS === "true" && !hasAccessId) {
+    throw new Error("Cloudflare Access service-token secrets are required but missing");
+  }
+  const headers = {
+    "content-type": "application/json",
+    "X-Admin-Key": env.ADMIN_KEY
+  };
+  if (hasAccessId && hasAccessSecret) {
+    headers["CF-Access-Client-Id"] = env.CF_ACCESS_CLIENT_ID;
+    headers["CF-Access-Client-Secret"] = env.CF_ACCESS_CLIENT_SECRET;
   }
   const response = await fetch(base + path, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "X-Admin-Key": env.ADMIN_KEY,
-      "CF-Access-Client-Id": env.CF_ACCESS_CLIENT_ID,
-      "CF-Access-Client-Secret": env.CF_ACCESS_CLIENT_SECRET
-    },
+    headers,
     body: JSON.stringify(payload)
   });
   const data = await response.json().catch(() => ({}));
