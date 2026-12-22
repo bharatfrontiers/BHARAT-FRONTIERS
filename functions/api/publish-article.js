@@ -9,7 +9,8 @@ const TRUSTED_HOSTS = [
   "reuters.com","apnews.com","bbc.com","bbc.co.uk","afp.com","ptinews.com","pti.in","npr.org","dw.com",
   "sciencedirect.com","cell.com","springer.com","link.springer.com","plos.org","bmj.com",
   "thelancet.com","nejm.org","jamanetwork.com","academic.oup.com","onlinelibrary.wiley.com",
-  "tandfonline.com","frontiersin.org","mdpi.com","cambridge.org"
+  "tandfonline.com","frontiersin.org","mdpi.com","cambridge.org",
+  "pmc.ncbi.nlm.nih.gov","pubmed.ncbi.nlm.nih.gov"
 ];
 
 function hostOf(value) {

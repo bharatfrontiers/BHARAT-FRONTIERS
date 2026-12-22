@@ -18,7 +18,8 @@ const TRUSTED = [
   "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "afp.com", "ptinews.com", "pti.in", "npr.org", "dw.com",
   "sciencedirect.com", "cell.com", "springer.com", "link.springer.com", "plos.org", "bmj.com",
   "thelancet.com", "nejm.org", "jamanetwork.com", "academic.oup.com", "onlinelibrary.wiley.com",
-  "tandfonline.com", "frontiersin.org", "mdpi.com", "cambridge.org"
+  "tandfonline.com", "frontiersin.org", "mdpi.com", "cambridge.org",
+  "pmc.ncbi.nlm.nih.gov", "pubmed.ncbi.nlm.nih.gov"
 ];
 
 const uid = () => crypto.randomUUID();
@@ -79,8 +80,9 @@ async function retrieveSource(url) {
   const finalUrl = fetched.url;
   const sourceHost = fetched.host;
   const html = fetched.body;
-  const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || finalUrl)
-    .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const title = html.match(/<meta[^>]+name=["']citation_title["'][^>]+content=["']([^"']+)["']/i)?.[1]
+    || (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || finalUrl)
+      .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   const excerpt = html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
@@ -92,12 +94,16 @@ async function retrieveSource(url) {
     .replace(/&#39;/gi, "'")
     .replace(/\s+/g, " ").trim().slice(0, 14000);
   if (excerpt.length < 500) return null;
+  const journal = html.match(/<meta[^>]+name=["']citation_journal_title["'][^>]+content=["']([^"']+)["']/i)?.[1]
+    || html.match(/<meta[^>]+name=["']citation_publisher["'][^>]+content=["']([^"']+)["']/i)?.[1]
+    || "";
+  const isResearchRecord = /^(pmc\.ncbi\.nlm\.nih\.gov|pubmed\.ncbi\.nlm\.nih\.gov)$/.test(sourceHost);
   return {
     title,
     url: finalUrl,
-    publisher: sourceHost,
+    publisher: textOnly(journal) || sourceHost,
     source_host: sourceHost,
-    source_type: "publisher-eligible",
+    source_type: isResearchRecord ? "research-publication" : "publisher-eligible",
     published_at: sourcePublishedAt(html),
     excerpt,
     retrieved_at: new Date().toISOString(),
@@ -145,7 +151,9 @@ export async function onRequestPost(context) {
     generated = await context.env.AI.run(MODEL, {
       messages: [
         { role: "system", content: "Return valid JSON only. Do not invent evidence." },
-        { role: "user", content: `Write an original, neutral editorial summary about: ${topic}. Use only the supplied source text. Do not reproduce source wording or copy article passages; paraphrase and attribute. Keep any direct quotation from one source under 25 words. Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources.\n\n${evidenceBundle}` }
+        { role: "user", content: `${body.editorial_mode === "original_scientific_story"
+          ? `Write an original research-informed scientific editorial about: ${topic}. This is NOT breaking news and must not imply a new experiment or a result produced by Bharat Frontiers. Use only the supplied peer-reviewed/open-access research text. Distinguish established findings from interpretation, limitations, unresolved questions and proposed future directions. Explain why the evidence matters in plain language without overstating clinical, commercial or policy readiness. Do not invent statistics, sample sizes, dates, quotations, findings or references. End the article with an <h2>Author's Perspective</h2> section that clearly labels interpretation as perspective, not established evidence.`
+          : `Write an original, neutral editorial summary about: ${topic}. Use only the supplied source text. Do not reproduce source wording or copy article passages; paraphrase and attribute. Keep any direct quotation from one source under 25 words.`} Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources.\\n\\n${evidenceBundle}` }
       ]
     });
   } catch (error) {
@@ -209,7 +217,7 @@ export async function onRequestPost(context) {
      more_info_json,source_gate,status,featured,issue,created_at,updated_at)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
   ).bind(
-    articleId, slug, String(draft.title), String(draft.subtitle || ""),
+    articleId, slug, String(draft.title), String(body.editorial_mode === "original_scientific_story"\n      ? `Research-informed scientific editorial. ${draft.subtitle || ""}`.trim()\n      : draft.subtitle || ""),
     String(body.section || "technology"), String(body.type || "feature"),
     "BHARAT FRONTIERS Editorial Desk", null, String(draft.summary || ""),
     String(body.image || ""), contentHtml, "[]", "publisher_eligible", "draft", 0,

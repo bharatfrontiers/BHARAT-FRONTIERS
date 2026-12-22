@@ -92,6 +92,9 @@ async function runDiscovery(env, scheduledTime) {
     categories_scanned: 0,
     categories_with_candidates: 0,
     duplicate_candidates_skipped: 0,
+    research_fallback_attempted: false,
+    research_fallback_used: false,
+    research_sources_found: 0,
     articles_generated: 0,
     articles_published: 0,
     monthly_issue_updated: false,
@@ -141,15 +144,54 @@ async function runDiscovery(env, scheduledTime) {
     }
 
     if (!chosen) {
+      // News discovery is preferred. If it yields no fresh eligible source,
+      // search open-access journal literature and create a clearly labelled
+      // research-informed editorial instead of inventing a news event.
+      summary.research_fallback_attempted = true;
+      const fallbackCategory = categoriesForRun.find(category =>
+        ["health", "science", "research"].includes(category.slug)
+      ) || categoriesForRun[0];
+      const research = await sitePost(env, "/api/discover-research", {
+        topic: fallbackCategory.name
+      });
+      if (!research.ok || !Array.isArray(research.data.sources)) {
+        summary.blocked_or_failed.push({
+          category: fallbackCategory.slug,
+          stage: "research-fallback-discovery",
+          reason: research.data.error || research.data.message || `HTTP ${research.status}`
+        });
+      } else {
+        summary.research_sources_found = research.data.sources.length;
+        const unusedResearch = await filterNewSources(db, research.data.sources);
+        if (unusedResearch.length) {
+          chosen = {
+            category: fallbackCategory,
+            topic: `${fallbackCategory.name}: evidence and emerging research`,
+            editorial_mode: "original_scientific_story"
+          };
+          freshSources = unusedResearch;
+          summary.research_fallback_used = true;
+        } else {
+          summary.blocked_or_failed.push({
+            category: fallbackCategory.slug,
+            stage: "research-fallback-selection",
+            reason: "No new open-access research full-text sources were available."
+          });
+        }
+      }
+    }
+
+    if (!chosen) {
       summary.blocked_or_failed.push({
         stage: "selection",
-        reason: "No category produced a fresh publisher-eligible article source. No article was generated."
+        reason: "Neither news discovery nor open-access research discovery produced a fresh eligible source. No unsupported article was generated."
       });
     } else {
       const generated = await sitePost(env, "/api/generate-article", {
         topic: chosen.topic,
         section: chosen.category.slug,
-        type: "news-analysis",
+        type: chosen.editorial_mode ? "feature" : "news-analysis",
+        editorial_mode: chosen.editorial_mode || null,
         sources: freshSources.slice(0, 6).map(s => ({ url: s.url }))
       });
 
