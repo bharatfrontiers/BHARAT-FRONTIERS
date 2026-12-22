@@ -834,7 +834,7 @@
     "date": "2026-12-22",
     "issue": "2026-12",
     "featured": true,
-    "image": "../Assets/Logos/bharat-frontiers-official-logo.png",
+    "image": "technology-frontiers.png",
     "summary": "The Indian Air Force’s induction of HAL’s HTT-40 Ankur marks a step in domestic pilot-training capability. The harder test is building the supplier, maintenance, upgrade and lifecycle-support ecosystem behind the aircraft.",
     "status": "published",
     "sources": [
