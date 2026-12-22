@@ -196,9 +196,10 @@ async function runDiscovery(env, scheduledTime) {
     }
 
     const finished = nowIso();
+    const runStatus = summary.blocked_or_failed.length ? "completed_with_warnings" : "completed";
     await db.prepare(
       "UPDATE agent_runs SET status=?,finished_at=?,message=? WHERE id=?"
-    ).bind("completed", finished, JSON.stringify(summary), runId).run();
+    ).bind(runStatus, finished, JSON.stringify(summary), runId).run();
     return summary;
   } catch (error) {
     const finished = nowIso();
@@ -223,7 +224,7 @@ async function writeDailyReport(env) {
     db.prepare("SELECT COUNT(*) AS count FROM articles WHERE status='published' AND published_at>=?").bind(periodStart).first(),
     db.prepare("SELECT COUNT(*) AS count FROM articles WHERE status='draft' AND created_at>=?").bind(periodStart).first(),
     db.prepare("SELECT COUNT(*) AS count FROM agent_runs WHERE started_at>=? AND command='scheduled-discovery-publish'").bind(periodStart).first(),
-    db.prepare("SELECT COUNT(*) AS count FROM agent_runs WHERE started_at>=? AND command='scheduled-discovery-publish' AND status='failed'").bind(periodStart).first(),
+    db.prepare("SELECT COUNT(*) AS count FROM agent_runs WHERE started_at>=? AND command='scheduled-discovery-publish' AND status IN ('failed','completed_with_warnings')").bind(periodStart).first(),
     db.prepare("SELECT section,COUNT(*) AS count FROM articles WHERE status='published' AND published_at>=? GROUP BY section ORDER BY count DESC").bind(periodStart).all(),
     db.prepare("SELECT id,status,started_at,finished_at,message FROM agent_runs WHERE started_at>=? AND command='scheduled-discovery-publish' ORDER BY started_at DESC LIMIT 20").bind(periodStart).all()
   ]);

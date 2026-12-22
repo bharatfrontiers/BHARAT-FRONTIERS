@@ -13,20 +13,6 @@
       "database_id": "c161da05-6866-4c0a-91e4-39b4885c3a0b"
     }
   ],
-  "env": {
-    "preview": {
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "bharat-frontiers-preview-db",
-          "database_id": "91392408-3e4b-435e-b77b-72137dac557a"
-        }
-      ],
-      "ai": {
-        "binding": "AI"
-      }
-    }
-  },
   "vars": {
     "AI_MODEL": "@cf/meta/llama-3.1-8b-instruct-fast",
     "PUBLICATION_RULE": "NO_VERIFIED_SOURCE_NO_PUBLICATION"
