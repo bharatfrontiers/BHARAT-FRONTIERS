@@ -25,6 +25,18 @@
           href="./Assets/Logos/bharat-frontiers-icon.png">
 
     <link rel="stylesheet" href="./style.css">
+
+<style>
+.daily-content-feature{background:#f4f3ef;border-bottom:1px solid #d6d6d6;border-top:1px solid #d6d6d6}
+.daily-content-inner{display:grid;grid-template-columns:190px minmax(0,1fr) auto;align-items:center;gap:24px;padding:22px 0}
+.daily-content-label{font-size:.72rem;font-weight:800;letter-spacing:.13em;color:#8a4314}
+.daily-content-copy h2{font-family:Georgia,serif;font-size:clamp(1.35rem,2.4vw,2rem);line-height:1.12;margin:0 0 7px}
+.daily-content-copy p{margin:0;color:#555;line-height:1.55}
+.daily-content-meta{font-size:.78rem;color:#777;margin-top:7px}
+.daily-content-link{font-size:.86rem;font-weight:800;white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:720px){.daily-content-inner{grid-template-columns:1fr;gap:9px;padding:18px 0}.daily-content-link{white-space:normal}}
+</style>
+
 </head>
 
 <body>
@@ -187,6 +199,17 @@
 
 </div>
 
+<section class="daily-content-feature" id="dailyContent" aria-live="polite">
+  <div class="site-shell daily-content-inner">
+    <div class="daily-content-label">LATEST RESEARCH FEATURE</div>
+    <div class="daily-content-copy">
+      <h2><a id="dailyContentTitle" href="./Articles/index.html">Latest science and technology update</a></h2>
+      <p id="dailyContentSummary">Explore the latest research-informed reporting from BHARAT FRONTIERS.</p>
+      <div class="daily-content-meta" id="dailyContentMeta">Updated daily · BHARAT FRONTIERS</div>
+    </div>
+    <a class="daily-content-link" id="dailyContentLink" href="./Articles/index.html">Read the feature →</a>
+  </div>
+</section>
 
 <main>
 
@@ -1009,23 +1032,27 @@
 <script src="./script.js"></script>
 
 <script>
-/* BHARAT FRONTIERS MONTHLY ISSUE RENDERER: permanent topics, monthly stories */
+/* Daily content is surfaced without rewriting unrelated homepage story links. */
 (async()=>{
  try{
-  let issueData;
-  try{issueData=await fetch('./api/issues').then(r=>r.ok?r.json():Promise.reject()).then(x=>x.issues?.find(i=>i.status==='current')||x.issues?.[0]);}catch(e){issueData=(await fetch('./Data/monthly-issues.json')).then(r=>r.json()).then(x=>x.find(i=>i.status==='current')||x[0]);}
-  if(!issueData)return;
-  let articles;
-  try{articles=(await fetch('./api/issues?id='+encodeURIComponent(issueData.id)).then(r=>r.json())).articles||[];if(!articles.length)throw Error('No published articles in live issue');}catch(e){const all=await fetch('./Data/articles.json').then(r=>r.json());articles=(issueData.articleSlugs||[]).map(sl=>all.find(a=>a.slug===sl)).filter(Boolean);}
-  if(!articles.length)return;
-  const bySlug=new Map(articles.map(a=>[a.slug,a]));
-  const links=[...document.querySelectorAll('a[href*="Articles/article.html?slug="]')];
-  const unique=[]; const seen=new Set(); for(const a of links){const m=a.href.match(/[?&]slug=([^&]+)/);const sl=m&&decodeURIComponent(m[1]);if(sl&&!seen.has(sl)){seen.add(sl);unique.push(sl)}}
-  unique.forEach((oldSlug,i)=>{const a=articles[i%articles.length]; if(!a)return; for(const el of links.filter(x=>x.href.includes('slug='+encodeURIComponent(oldSlug)))){el.href='./Articles/article.html?slug='+encodeURIComponent(a.slug); const text=el.querySelector('h3,h2')||el; if(text.childElementCount===0)text.textContent=a.title; const img=el.querySelector('img'); if(img&&a.image)img.src='./Articles/'+a.image;}});
-  const date=document.getElementById('publicationDate'); if(date)date.textContent=(issueData.month_label||issueData.title||'CURRENT ISSUE').toUpperCase();
-  const badge=document.querySelector('.lead-section .section-kicker'); if(badge)badge.textContent=(issueData.month_label||'CURRENT ISSUE').toUpperCase();
-  document.querySelectorAll('a[href="./Digital-Edition/index.html"],a[href="Digital-Edition/index.html"]').forEach(a=>{a.textContent='Digital Edition';});
- }catch(e){console.warn('Monthly issue fallback active',e)}
+  const data=await fetch('./Data/articles.json').then(r=>r.json());
+  const articles=data.filter(a=>a.status==='published'&&(a.source_gate==='verified'||a.source_gate==='publisher_eligible'||(Array.isArray(a.sources)&&a.sources.length)));
+  articles.sort((a,b)=>String(b.published_at||b.date||'').localeCompare(String(a.published_at||a.date||'')));
+  const a=articles[0];
+  if(a){
+   const url='./Articles/article.html?slug='+encodeURIComponent(a.slug);
+   const title=document.getElementById('dailyContentTitle');
+   const summary=document.getElementById('dailyContentSummary');
+   const link=document.getElementById('dailyContentLink');
+   const meta=document.getElementById('dailyContentMeta');
+   if(title){title.textContent=a.title;title.href=url;}
+   if(summary)summary.textContent=a.summary||'';
+   if(link)link.href=url;
+   if(meta)meta.textContent='Published '+new Date((a.published_at||a.date)+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})+' · '+String(a.section||'Science').toUpperCase();
+  }
+  const date=document.getElementById('publicationDate');
+  if(date)date.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date());
+ }catch(e){console.warn('Daily content panel could not load',e)}
 })();
 </script>
 
