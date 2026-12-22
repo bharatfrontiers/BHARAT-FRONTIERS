@@ -1,8 +1,21 @@
 [
   {
+    "id": "2026-12",
+    "label": "December 2026",
+    "status": "current",
+    "cover": "./Digital-Edition/Digital-Edition.png",
+    "articleSlugs": [
+      "semicon-2-design-india-chip-ownership",
+      "india-industrial-infrastructure-parks-production-2026",
+      "india-bioeconomy-biotechnology-research-scaleup-2026",
+      "one-health-dual-use-research-governance-foresight",
+      "india-trade-partnerships-market-access-export-readiness"
+    ]
+  },
+  {
     "id": "2026-09",
     "label": "September 2026",
-    "status": "current",
+    "status": "archived",
     "pdf_url": "./BHARAT-FRONTIERS-September-2026-E-Paper.pdf",
     "cover": "./Digital-Edition/Digital-Edition.png",
     "articleSlugs": [
