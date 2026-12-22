@@ -3,3 +3,15 @@
 .wrangler/
 node_modules/
 .DS_Store
+
+# Local database exports and backups
+backup-*.sql
+*-backup*.sql
+*.sqlite
+*.sqlite3
+*.db
+*.bak
+*.backup
+
+# Temporary Pages deployment staging output
+.pages-preview-deploy/
