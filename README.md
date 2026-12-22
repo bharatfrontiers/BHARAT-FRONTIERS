@@ -97,22 +97,13 @@ The scheduled runner is a separate Cloudflare Worker because Pages Functions do 
 
 The cron expressions in configuration are not proof that the Worker is deployed or that cron executions have occurred. Source publication dates are retained when exposed by publisher metadata and displayed in the article reference list.
 
-### Preview-first deployment prerequisites — production remains protected
+### Production operating procedure
 
-1. Apply migrations to the **separate Preview D1 database only**. The dedicated config contains the Preview database ID and does not point at production:
-   `npx wrangler d1 migrations list bharat-frontiers-preview-db --remote --config wrangler.preview-migrations.jsonc`
-2. After confirming the target is `bharat-frontiers-preview-db`, apply the migrations:
-   `npx wrangler d1 migrations apply bharat-frontiers-preview-db --remote --config wrangler.preview-migrations.jsonc`
-3. Confirm the Pages Preview environment has the Preview D1 binding, Workers AI binding, and an `ADMIN_KEY` secret. Set the Preview Pages secret in Cloudflare Dashboard without sharing it in chat.
-4. The isolated Preview Worker config is `automation-worker/wrangler.preview.toml`. Set its `ADMIN_KEY` secret to the same value as the Pages Preview secret, then deploy:
-   `npx wrangler secret put ADMIN_KEY --config automation-worker/wrangler.preview.toml`
-   `npx wrangler deploy --config automation-worker/wrangler.preview.toml`
-   This Preview config has no cron triggers and binds only to Preview D1.
-5. The Preview Worker exposes a manual `POST /run` endpoint only when `ALLOW_MANUAL_RUN=true`; it requires the `X-Admin-Key` header. Use it to exercise discovery, generation, publication, and monthly issue assembly against Preview. The normal production Worker config does not enable this endpoint.
-6. Verify the Preview database records, published Preview article, monthly issue, and editorial report. Also verify the public Preview site displays the article correctly.
-7. Only after the Preview end-to-end test passes should production be considered. Production migration, merge, Pages deployment, Worker deployment, and cron activation are separate release actions and require explicit approval. Back up production D1 before any production migration. Do not use the Preview migration config for production.
-
-Do not deploy the production Worker config `automation-worker/wrangler.toml` or apply migrations to `bharat-frontiers-db` as part of Preview testing.
-
+- Deploy the Pages application from the approved Production branch and verify the live site after deployment.
+- Deploy the scheduled publisher with `npx wrangler deploy --config automation-worker/wrangler.toml` after confirming the active Cloudflare account and Production database binding.
+- Set or rotate the Worker `ADMIN_KEY` using Wrangler's secure prompt: `npx wrangler secret put ADMIN_KEY --config automation-worker/wrangler.toml`. Never paste secret values into source control or chat.
+- Confirm the Production Worker has the configured Cron Triggers: every three hours (`0 */3 * * *`) and daily at 03:30 UTC (`30 3 * * *`).
+- Verify actual scheduled executions and publication outcomes through `agent_runs`, `editorial_reports`, the live article pages, and the monthly issue. A `/health` response or cron configuration string alone is not proof of execution.
+- Back up `bharat-frontiers-db` before any future Production migration. Do not run migrations unless the migration list and target database have been checked first.
 
 **Operational limitation:** this first scheduler scans every category but publishes no more than one article per three-hour cycle. It is not a promise of one article per category per cycle. The trusted-domain allowlist and Google News RSS discovery may return no eligible stories; in that case it deliberately publishes nothing. The current daily report is stored in D1 and exposed to authenticated admins; it is not emailed or pushed as a notification.
