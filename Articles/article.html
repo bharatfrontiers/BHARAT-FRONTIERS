@@ -92,7 +92,7 @@ async function load(){
     <h1>${esc(a.title)}</h1>
     ${a.subtitle?`<p class="article-dek">${esc(a.subtitle)}</p>`:''}
     <p class="article-dek">${esc(a.summary||'')}</p>
-    <div class="article-meta">${esc(a.author||'BHARAT FRONTIERS Editorial Desk')} · ${esc(a.published_at||a.date||'')}</div>
+    <div class="article-meta">${esc(a.author||'BHARAT FRONTIERS Editorial Desk')} · ${esc(a.published_at||a.date ? new Date((a.published_at||a.date)+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'}) : '')}</div>
     <div class="print-actions"><button onclick="window.print()">Print / Save as PDF</button></div>
    </header>
    ${image?`<figure class="article-hero"><img src="${safeUrl(image)}" alt="${esc(a.title)}"></figure>`:''}
