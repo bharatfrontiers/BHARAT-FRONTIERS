@@ -1,6 +1,6 @@
 import { json, readJson, requireAdmin } from "./_utils.js";
 
-const STOP_WORDS = new Set(["india", "latest", "developments", "research", "technology", "science", "health", "biomedical", "and", "the", "for", "with"]);
+const STOP_WORDS = new Set(["india", "latest", "developments", "technology", "and", "the", "for", "with"]);
 
 function buildQuery(topic) {
   const terms = String(topic || "")
