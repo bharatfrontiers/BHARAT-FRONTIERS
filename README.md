@@ -101,7 +101,7 @@ The cron expressions in configuration are not proof that the Worker is deployed 
 
 - Deploy the Pages application from the approved Production branch and verify the live site after deployment.
 - Deploy the scheduled publisher with `npx wrangler deploy --config automation-worker/wrangler.toml` after confirming the active Cloudflare account and Production database binding.
-- Set or rotate the Worker `ADMIN_KEY` using Wrangler's secure prompt: `npx wrangler secret put ADMIN_KEY --config automation-worker/wrangler.toml`. Never paste secret values into source control or chat.
+- Set the Worker `ADMIN_KEY` using Wrangler's secure prompt: `npx wrangler secret put ADMIN_KEY --config automation-worker/wrangler.toml`. It must exactly match the Pages Production `ADMIN_KEY` secret. Never paste secret values into source control or chat.
 - Confirm the Production Worker has the configured Cron Triggers: every three hours (`0 */3 * * *`) and daily at 03:30 UTC (`30 3 * * *`).
 - Verify actual scheduled executions and publication outcomes through `agent_runs`, `editorial_reports`, the live article pages, and the monthly issue. A `/health` response or cron configuration string alone is not proof of execution.
 - Back up `bharat-frontiers-db` before any future Production migration. Do not run migrations unless the migration list and target database have been checked first.
