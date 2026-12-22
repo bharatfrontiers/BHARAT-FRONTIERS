@@ -318,11 +318,10 @@ async function writeDailyReport(env) {
 export default {
   async scheduled(controller, env, ctx) {
     if (!env.DB) throw new Error("D1 binding DB is not configured");
-    if (controller.cron === "30 3 * * *") {
-      await writeDailyReport(env);
-    } else {
-      await runDiscovery(env, controller.scheduledTime);
-    }
+    // One daily invocation performs the publishing run and then records its report.
+    // 18:30 UTC is 00:00 the following day in Asia/Kolkata.
+    await runDiscovery(env, controller.scheduledTime);
+    await writeDailyReport(env);
   },
 
   async fetch(request, env) {
@@ -357,7 +356,7 @@ export default {
         ok: true,
         service: "bharat-frontiers-automation",
         manual_run_enabled: manualRunEnabled,
-        schedules: manualRunEnabled ? [] : ["0 */3 * * *", "30 3 * * *"],
+        schedules: manualRunEnabled ? [] : ["30 18 * * *"],
         schedule_note: "Schedule strings are configuration metadata; this endpoint cannot confirm that Cron Triggers are deployed or executing."
       });
     }
