@@ -605,5 +605,59 @@
         "url": "https://dst.gov.in/node/8255"
       }
     ]
+  },
+  {
+    "id": "bf012",
+    "title": "Wearable AI Can Move Cardiac Monitoring Beyond the Clinic—but Validation Remains the Barrier",
+    "slug": "wearable-ai-cardiac-monitoring-validation-gap",
+    "section": "science",
+    "type": "feature",
+    "author": "BHARAT FRONTIERS Editorial Desk",
+    "date": "2026-12-22",
+    "issue": "2026-12",
+    "featured": true,
+    "image": "research-next-decade.png",
+    "summary": "Peer-reviewed reviews show how wearable sensors and AI could expand cardiovascular monitoring, while exposing a major gap between promising algorithms and proven community-level care.",
+    "status": "published",
+    "sources": [
+      {
+        "title": "AI-Driven Real-Time Monitoring of Cardiovascular Conditions With Wearable Devices: Scoping Review",
+        "publisher": "JMIR mHealth and uHealth",
+        "url": "https://doi.org/10.2196/73846",
+        "source_type": "peer-reviewed journal review",
+        "verified": 1
+      },
+      {
+        "title": "Leveraging AI-enhanced digital health with consumer devices for scalable cardiovascular screening, prediction, and monitoring",
+        "publisher": "npj Cardiovascular Health",
+        "url": "https://doi.org/10.1038/s44325-025-00071-9",
+        "source_type": "peer-reviewed journal review",
+        "verified": 1
+      }
+    ],
+    "content": "",
+    "tags": [
+      "cardiology",
+      "wearables",
+      "artificial intelligence",
+      "digital health",
+      "research"
+    ],
+    "content_html": "<p>Wearable devices are making it easier to collect cardiovascular signals outside conventional clinics. Wrist-worn and portable devices can capture information such as heart rhythm and electrocardiographic signals, while artificial intelligence (AI) offers ways to analyse these data and flag patterns that may deserve clinical attention. A 2025 review in <em>npj Cardiovascular Health</em> describes the potential of combining consumer devices with AI for cardiovascular screening, prediction and monitoring, including in resource-constrained settings. [2]</p>\n<p>But the central research question is no longer simply whether an algorithm can recognise a pattern in a dataset. It is whether a complete monitoring system works reliably when people use it in everyday life. A 2025 scoping review in <em>JMIR mHealth and uHealth</em> began with 2,385 unique records and included 19 studies after screening. The authors found that real-time wearable cardiovascular monitoring research remained limited and lacked comprehensive validation. Many studies relied on public datasets rather than real-world community participants, and wearable ECG studies were frequently conducted in hospital settings. [1]</p>\n<p>This distinction matters. A model trained and tested on curated data may encounter motion artefacts, inconsistent sensor placement, intermittent connectivity, differences between devices and populations, and missed recordings when used at home or in the community. The JMIR review also identified gaps in reporting operational performance and in evaluating robustness, privacy, interpretability and user adherence. [1] These are not secondary engineering details; they determine whether a monitoring service can be trusted outside a controlled study.</p>\n<p>The opportunity is still meaningful. Portable ECG and other consumer health devices can increase access to measurements between clinic visits, while AI may help prioritise signals for review and support longitudinal risk assessment. The npj review discusses how such tools could complement traditional, episodic cardiovascular care. However, the review also notes that expert interpretation capacity and the clinical validation of many AI applications remain constraints on scale. [2]</p>\n<p>A credible path to deployment therefore requires evaluation of the whole care pathway: the intended device, the intended population, signal quality under daily conditions, false alarms, missed events, patient adherence, clinician workload, data protection and cost. Studies should test whether alerts lead to appropriate follow-up and better decisions—not merely report classification accuracy. The scoping review specifically calls for longer-term, community-based validation and better assessment of operational constraints. [1]</p>\n<p>For India, the practical question is how to design systems that remain useful where specialist access, reliable connectivity and continuous clinical supervision may be limited. That is a design and health-system challenge as much as an AI challenge. A low-cost wearable that generates frequent unhelpful alerts can add workload rather than improve care; a carefully validated system that supports timely escalation may be more valuable than a more complex model with no workable clinical pathway. This is an editorial interpretation of the implementation gaps described in the cited reviews, not a demonstrated outcome from a national deployment. [1][2]</p>\n<h2>What needs to happen next</h2>\n<p>Researchers and health providers should prioritise prospective studies with diverse community participants, device-specific testing, transparent reporting of false positives and false negatives, and evaluation of how alerts change clinical decisions. Privacy-preserving data handling, explainable outputs, battery life, offline operation and affordability should be evaluated alongside model performance. Until these steps are completed, wearable AI should be treated as a support for monitoring and clinical assessment—not as a replacement for medical diagnosis or emergency care. [1][2]</p>\n<h2>Author's Perspective — Shravanchandra G</h2>\n<p>The strongest opportunity is not to turn every smartwatch into a doctor. It is to connect accessible sensing, reliable analytics and a realistic referral pathway so that a concerning signal can reach an appropriate healthcare professional. The next generation of cardiac AI should be judged by whether it works for people in ordinary settings, not only by its performance on benchmark datasets.</p>",
+    "published_at": "2026-12-22",
+    "updated_at": "2026-12-22",
+    "source_gate": "verified",
+    "more_info": [
+      {
+        "about": "JMIR scoping review (2025)",
+        "title": "AI-Driven Real-Time Monitoring of Cardiovascular Conditions With Wearable Devices",
+        "url": "https://mhealth.jmir.org/2025/1/e73846/"
+      },
+      {
+        "about": "npj Cardiovascular Health review (2025)",
+        "title": "Leveraging AI-enhanced digital health with consumer devices",
+        "url": "https://www.nature.com/articles/s44325-025-00071-9"
+      }
+    ]
   }
 ]
