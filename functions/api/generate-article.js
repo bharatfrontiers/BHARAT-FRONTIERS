@@ -18,7 +18,8 @@ const TRUSTED = [
   "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "afp.com", "ptinews.com", "pti.in", "npr.org", "dw.com",
   "sciencedirect.com", "cell.com", "springer.com", "link.springer.com", "plos.org", "bmj.com",
   "thelancet.com", "nejm.org", "jamanetwork.com", "academic.oup.com", "onlinelibrary.wiley.com",
-  "tandfonline.com", "frontiersin.org", "mdpi.com", "cambridge.org"
+  "tandfonline.com", "frontiersin.org", "mdpi.com", "cambridge.org",
+  "pmc.ncbi.nlm.nih.gov", "pubmed.ncbi.nlm.nih.gov"
 ];
 
 const uid = () => crypto.randomUUID();
@@ -145,7 +146,9 @@ export async function onRequestPost(context) {
     generated = await context.env.AI.run(MODEL, {
       messages: [
         { role: "system", content: "Return valid JSON only. Do not invent evidence." },
-        { role: "user", content: `Write an original, neutral editorial summary about: ${topic}. Use only the supplied source text. Do not reproduce source wording or copy article passages; paraphrase and attribute. Keep any direct quotation from one source under 25 words. Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources.\n\n${evidenceBundle}` }
+        { role: "user", content: `${body.editorial_mode === "original_scientific_story"
+          ? `Write an original research-informed scientific editorial about: ${topic}. This is NOT breaking news and must not imply a new experiment or a result produced by Bharat Frontiers. Use only the supplied peer-reviewed/open-access research text. Distinguish established findings from interpretation, limitations, unresolved questions and proposed future directions. Explain why the evidence matters in plain language without overstating clinical, commercial or policy readiness. Do not invent statistics, sample sizes, dates, quotations, findings or references. End the article with an <h2>Author's Perspective</h2> section that clearly labels interpretation as perspective, not established evidence.`
+          : `Write an original, neutral editorial summary about: ${topic}. Use only the supplied source text. Do not reproduce source wording or copy article passages; paraphrase and attribute. Keep any direct quotation from one source under 25 words.`} Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources.\\n\\n${evidenceBundle}` }
       ]
     });
   } catch (error) {
