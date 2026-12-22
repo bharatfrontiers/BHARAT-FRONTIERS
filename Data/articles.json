@@ -659,5 +659,38 @@
         "url": "https://www.nature.com/articles/s44325-025-00071-9"
       }
     ]
+  },
+  {
+    "id": "bf013",
+    "title": "Semicon 2.0: India’s Chip-Design Push Must Now Prove It Can Build Products",
+    "slug": "semicon-2-design-india-chip-ownership",
+    "section": "technology",
+    "type": "analysis",
+    "author": "BHARAT FRONTIERS Editorial Desk",
+    "date": "2026-12-22",
+    "issue": "2026-12",
+    "featured": true,
+    "image": "semiconductors.png",
+    "summary": "India’s new semiconductor design pillar offers a stronger route from chip concepts to owned products. The real test will be repeatable manufacturing, customer adoption and intellectual property retained in India.",
+    "status": "published",
+    "sources": [
+      {
+        "title": "Designed in India, Owned by India, Built for the World: Union Minister Ashwini Vaishnaw Launches Design Pillar under Semicon 2.0",
+        "publisher": "Press Information Bureau, Ministry of Electronics & IT",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2351749&lang=1&reg=1",
+        "source_type": "official / primary",
+        "verified": 1
+      }
+    ],
+    "content": "",
+    "tags": [
+      "semiconductors",
+      "Semicon 2.0",
+      "chip design",
+      "India",
+      "technology policy",
+      "manufacturing"
+    ],
+    "content_html": "<p>India’s semiconductor strategy is entering a phase in which the central question is shifting from whether Indian teams can design chips to whether those designs can become commercially viable products owned and scaled by Indian companies. The launch of the Design Pillar under Semicon 2.0 on 19 December 2026 is an important policy step in that transition. The Ministry of Electronics and Information Technology says the programme is intended to support Indian chip design and retain intellectual property within the domestic ecosystem. [1]</p>\n<p>The government’s announcement describes Semicon 2.0 as a six-pillar programme covering chip design, machines and materials, fabrication, assembly and testing, research and development, and talent. Its design pillar introduces co-investment alongside venture funds, wider eligibility for Indian companies, advance funding against agreed milestones, priority support for strategic chips and incentives linked to deployment. These mechanisms address several barriers that early-stage semiconductor firms face: long development cycles, expensive engineering, access to capital and the gap between a working design and a product customers can buy. [1]</p>\n<h2>From design activity to product capability</h2>\n<p>The announcement also reports activity under the earlier Semicon 1.0 framework. It states that 510 organisations used electronic-design-automation tools, 440 chip designs were taped out, and 12 projects worth more than ₹1.64 lakh crore were approved across six states, with five having commenced commercial production. These figures are useful indicators of programme activity, but they should not be treated as proof that the entire semiconductor value chain is already established in India. Tape-out, fabrication, qualification, volume production and sustained customer adoption are distinct milestones. [1]</p>\n<p>The chips presented by Indian companies span radar and satellite communications, edge-AI processing, motor control, LED drivers, secure microcontrollers, health monitoring, battery management and networking. The official release describes different maturity levels: some devices have been validated or are in customer pilots, while others remain demonstrators, have wafers or samples expected later, or have production plans for 2027. That distinction matters. A chip announcement is not equivalent to a qualified product shipping at scale. [1]</p>\n<h2>Why ownership matters</h2>\n<p>Semiconductor capability is not measured only by the number of designs produced. It also depends on who owns the architecture and intellectual property, where engineering decisions are made, whether firms can access foundry capacity, how reliably products can be tested and packaged, and whether customers return with repeat orders. The policy’s emphasis on Indian ownership of IP and deployment-linked support recognises that design services alone do not necessarily create durable product companies.</p>\n<p>But ownership must be accompanied by technical and commercial execution. A chip must meet performance, power, reliability, security and cost requirements in its intended application. Automotive, medical, industrial and strategic systems can impose demanding qualification requirements. Companies also need dependable access to manufacturing partners, packaging and testing services, components, software tools and skilled engineers. Public support can reduce early risk; it cannot substitute for product-market fit or sustained quality.</p>\n<h2>What should be measured next</h2>\n<p>Over the coming years, the most useful indicators will be independently verifiable product milestones: completed qualification, production volumes, repeat customers, export revenue, domestic IP ownership, reliability in deployed systems and the number of companies that survive beyond grant-supported development. Reporting should distinguish announced targets from achieved outcomes and planned production from commercial shipments.</p>\n<p>India’s semiconductor ambitions will also depend on the links between universities, design startups, established manufacturers, research laboratories and global foundry partners. The government’s announcement highlights training and industry collaboration, but the long-term test is whether skilled engineers can repeatedly take products through design, silicon validation, qualification and market deployment.</p>\n<h2>Author’s Perspective</h2>\n<p>Semicon 2.0 should be judged less by the scale of its announcements and more by the number of Indian companies that become trusted product owners. The policy tools are relevant, and the chip designs unveiled show breadth across several applications. Yet the decisive evidence will emerge only through production, customer retention, reliability and revenue. India’s next semiconductor milestone should not simply be another chip launch; it should be a portfolio of Indian-owned chips that customers depend on and continue to buy.</p>"
   }
 ]
