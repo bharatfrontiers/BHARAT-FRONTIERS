@@ -306,6 +306,32 @@ export async function onRequestPost(context) {
     if (sources.length >= 8) break;
   }
 
+  // Google News can return syntactically valid RSS links whose publisher
+  // redirects cannot be resolved. In that case, try Bing News before
+  // declaring that no eligible sources exist.
+  let secondaryFallbackDiagnostic = null;
+  if (
+    topic &&
+    sources.length === 0 &&
+    feedDiagnostic.provider === "google_news" &&
+    feedDiagnostic.fallback_used !== true
+  ) {
+    const bingFeed = `https://www.bing.com/news/search?q=${encodeURIComponent(topic + " India")}&format=rss&setlang=en-IN&cc=IN`;
+    const bing = await fetchRssFeed(bingFeed, "bing_news_after_google_rejection");
+    secondaryFallbackDiagnostic = bing.diagnostic;
+    const fallbackCandidates = [...new Set(bing.links)].slice(0, 12);
+    for (const candidate of fallbackCandidates) {
+      if (!uniqueCandidates.includes(candidate)) uniqueCandidates.push(candidate);
+    }
+    for (let i = 0; i < fallbackCandidates.length; i += 4) {
+      const batch = fallbackCandidates.slice(i, i + 4);
+      const results = await Promise.all(batch.map(candidate => inspect(candidate)));
+      inspectedCount += batch.length;
+      sources.push(...results.filter(Boolean));
+      if (sources.length >= 8) break;
+    }
+  }
+
   return json({
     ok: true,
     topic,
@@ -313,6 +339,7 @@ export async function onRequestPost(context) {
     inspected_count: inspectedCount,
     rejected_count: inspectedCount - sources.length,
     feed_diagnostic: feedDiagnostic,
+    secondary_fallback_diagnostic: secondaryFallbackDiagnostic,
     sources: sources.slice(0, 8),
     message: sources.length
       ? "Publisher-eligible source candidates returned; independent claim verification has not been performed."
