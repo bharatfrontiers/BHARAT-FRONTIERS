@@ -76,9 +76,11 @@ The autonomous-publishing branch implements a publisher-eligibility workflow:
 
 **Important limitation:** this workflow does not perform independent claim-level verification or establish factual truth. It screens source provenance and article structure. Do not label publisher-eligible articles as independently verified. Human review after publication is required, with prompt correction or unpublishing if errors are found.
 
-## Deployment status
+## Production release verification
 
-This branch is implementation work only. The production site has not been changed by these commits. Scheduled discovery, automatic publication, daily reports, monthly issue publication, and Cloudflare deployment must remain disabled until migrations, API behavior, frontend data paths, cron handlers, and end-to-end tests have been completed and verified against the configured Cloudflare D1/Workers AI environment.
+The repository contains the Production Pages and scheduled Worker configurations. Configuration in source control does not prove that the Worker is deployed, that its Cron Triggers are active, or that its Production bindings and secrets are valid. Before declaring automated publishing operational, verify the deployed Production Worker, its `DB` binding to `bharat-frontiers-db`, the `ADMIN_KEY` secret, Workers AI on Pages, both Cron Triggers, and a real scheduled run recorded in `agent_runs`.
+
+Production is the only supported publishing environment. Preview-specific Worker and migration configurations are intentionally not maintained in this repository. Do not point a Worker or migration command at any database other than the explicitly confirmed Production database.
 
 ## Scheduled autonomous publishing (separate Worker)
 
