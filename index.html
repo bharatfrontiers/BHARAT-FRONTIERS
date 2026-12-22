@@ -865,7 +865,7 @@
 
             <div class="edition-copy">
 
-                <span class="edition-date">DECEMBER 2026 · CURRENT PUBLICATION</span>
+                <span class="edition-date" id="currentEditionDate">CURRENT PUBLICATION</span>
 
                 <h3>
                     BHARAT FRONTIERS
@@ -1015,7 +1015,7 @@
     <div class="site-shell footer-bottom">
 
         <p>
-            © <span class="current-year">2026</span> BHARAT FRONTIERS.
+            © <span class="current-year" id="currentYear">2026</span> BHARAT FRONTIERS.
             All rights reserved.
         </p>
 
@@ -1047,10 +1047,15 @@
    if(title){title.textContent=a.title;title.href=url;}
    if(summary)summary.textContent=a.summary||'';
    if(link)link.href=url;
-   if(meta)meta.textContent='Published '+new Date((a.published_at||a.date)+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})+' · '+String(a.section||'Science').toUpperCase();
+   if(meta)meta.textContent='Published '+new Date((a.published_at||a.date)+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'})+' · '+String(a.section||'Science').toUpperCase();
   }
+  const now=new Date();
   const date=document.getElementById('publicationDate');
-  if(date)date.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date());
+  if(date)date.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(now);
+  const editionDate=document.getElementById('currentEditionDate');
+  if(editionDate)editionDate.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',month:'long',year:'numeric'}).format(now).toUpperCase()+' · CURRENT PUBLICATION';
+  const year=document.getElementById('currentYear');
+  if(year)year.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',year:'numeric'}).format(now);
  }catch(e){console.warn('Daily content panel could not load',e)}
 })();
 </script>
