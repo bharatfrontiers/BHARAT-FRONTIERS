@@ -2,6 +2,9 @@ name = "bharat-frontiers-automation-preview"
 main = "src/index.js"
 compatibility_date = "2026-12-21"
 
+[triggers]
+crons = ["0 */3 * * *", "30 3 * * *"]
+
 [vars]
 SITE_BASE_URL = "https://bf-preview-2026-12-22.bharat-frontiers.pages.dev"
 ALLOW_MANUAL_RUN = "true"
