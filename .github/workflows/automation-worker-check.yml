@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [automation/autonomous-publishing-foundation]
+    branches: [main]
 
 jobs:
   syntax:
@@ -48,9 +48,9 @@ jobs:
           assert pages_db["database_id"] == worker_db["database_id"], "Pages and Worker Production D1 IDs differ"
           assert production["name"] == "bharat-frontiers-automation"
           assert production["vars"]["SITE_BASE_URL"] == "https://bharat-frontiers.pages.dev"
-          assert set(production["triggers"]["crons"]) == {"0 */3 * * *", "30 3 * * *"}
+          assert production["triggers"]["crons"] == ["30 18 * * *"]
           assert "env" not in pages or "preview" not in pages["env"], "Preview environment must not be configured"
-          print("Production Pages and Worker configurations target the same Production database and schedule.")
+          print("Production Pages and Worker configurations target the same Production database and one daily midnight-IST publishing schedule.")
           PY
       - name: Check patch whitespace
         run: |
