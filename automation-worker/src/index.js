@@ -284,6 +284,30 @@ export default {
 
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/diagnose-auth" && request.method === "POST") {
+      const suppliedKey = request.headers.get("X-Admin-Key") || "";
+      if (!env.ADMIN_KEY || suppliedKey !== env.ADMIN_KEY) {
+        return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+      }
+      try {
+        const result = await sitePost(env, "/api/discover-sources", {
+          topic: "Bharat Frontiers authentication diagnostic"
+        });
+        return Response.json({
+          ok: result.ok,
+          pages_status: result.status,
+          pages_error: result.data?.error || null,
+          candidate_count: Number(result.data?.candidate_count || 0),
+          source_count: Array.isArray(result.data?.sources) ? result.data.sources.length : 0
+        }, { status: result.ok ? 200 : 502 });
+      } catch (error) {
+        return Response.json({
+          ok: false,
+          error: String(error?.message || error)
+        }, { status: 502 });
+      }
+    }
+
     if (url.pathname === "/health") {
       const manualRunEnabled = env.ALLOW_MANUAL_RUN === "true";
       return Response.json({
