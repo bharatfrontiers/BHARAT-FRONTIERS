@@ -110,9 +110,10 @@ function decodeXml(value = "") {
     .replace(/&#x27;/gi, "'");
 }
 
-async function resolveGoogleNewsUrl(value) {
+async function resolveBingNewsUrl(value) {
   const valid = safeUrl(value);
   if (!valid) return null;
+
   let parsed;
   try { parsed = new URL(valid); } catch { return null; }
 
@@ -130,55 +131,21 @@ async function resolveGoogleNewsUrl(value) {
     }
   }
 
-  if (hostname !== "news.google.com") {
-    try {
-      const direct = new URL(valid);
-      return direct.protocol === "https:" && !direct.username && !direct.password && domainInfo(valid) ? valid : null;
-    } catch {
-      return null;
-    }
-  }
-  const match = parsed.pathname.match(/\/(?:rss\/)?(?:articles|read)\/([^/]+)/i);
-  if (!match) return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
   try {
-    const articleId = decodeURIComponent(match[1]);
-    const page = await fetch("https://news.google.com/rss/articles/" + articleId, {
-      redirect: "follow", signal: controller.signal,
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; BHARAT-FRONTIERS/1.0)" }
-    });
-    if (!page.ok) return null;
-    const html = await page.text();
-    if (html.length > 1000000) return null;
-    const signature = html.match(/data-n-a-sg=["']([^"']+)["']/i)?.[1];
-    const timestamp = html.match(/data-n-a-ts=["']([^"']+)["']/i)?.[1];
-    const resolvedId = html.match(/data-n-a-id=["']([^"']+)["']/i)?.[1] || articleId;
-    if (!signature || !timestamp || !Number.isFinite(Number(timestamp))) return null;
-    const inner = ["garturlreq", [["X", "X", ["X", "X"], null, null, 1, 1, "IN:en", null, 1, null, null, null, null, null, 0, 1], "X", "X", 1, [1, 1, 1], 1, 1, null, 0, 0, null, 0], resolvedId, Number(timestamp), signature];
-    const form = new URLSearchParams({ "f.req": JSON.stringify([[['Fbv4je', JSON.stringify(inner), null, 'generic']]]) });
-    const response = await fetch("https://news.google.com/_/DotsSplashUi/data/batchexecute?rpcids=Fbv4je", {
-      method: "POST", redirect: "follow", signal: controller.signal,
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; BHARAT-FRONTIERS/1.0)", "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-      body: form.toString()
-    });
-    if (!response.ok) return null;
-    const raw = await response.text();
-    const start = raw.indexOf("[[");
-    if (start < 0) return null;
-    const rows = JSON.parse(raw.slice(start));
-    const encoded = rows?.[0]?.[2];
-    if (typeof encoded !== "string") return null;
-    const decoded = JSON.parse(encoded);
-    const publisherUrl = safeUrl(decoded?.[1]);
-    if (!publisherUrl || new URL(publisherUrl).protocol !== "https:" || !domainInfo(publisherUrl)) return null;
-    return publisherUrl;
-  } catch { return null; }
-  finally { clearTimeout(timer); }
+    const direct = new URL(valid);
+    return direct.protocol === "https:" &&
+      !direct.username &&
+      !direct.password &&
+      domainInfo(valid)
+      ? valid
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 async function inspect(url) {
-  const publisherUrl = await resolveGoogleNewsUrl(url);
+  const publisherUrl = await resolveBingNewsUrl(url);
   if (!publisherUrl) return null;
   const fetched = await fetchTrustedHtml(publisherUrl, {
     allowlist: TRUSTED.map(item => item.domain),
@@ -243,16 +210,18 @@ async function fetchRssFeed(feed, provider) {
   }
 }
 
-async function discoverGoogleNews(topic) {
-  const googleFeed = `https://news.google.com/rss/search?q=${encodeURIComponent(topic + " India")}&hl=en-IN&gl=IN&ceid=IN:en`;
-  const google = await fetchRssFeed(googleFeed, "google_news");
-  if (google.links.length) return { ...google, diagnostic: { ...google.diagnostic, fallback_used: false } };
-
+async function discoverBingNews(topic) {
   const bingFeed = `https://www.bing.com/news/search?q=${encodeURIComponent(topic + " India")}&format=rss&setlang=en-IN&cc=IN`;
   const bing = await fetchRssFeed(bingFeed, "bing_news");
-  if (bing.links.length) return { ...bing, diagnostic: { ...bing.diagnostic, fallback_used: true, primary_diagnostic: google.diagnostic } };
-  return { links: [], diagnostic: { status: "all_feeds_unavailable", primary_diagnostic: google.diagnostic, fallback_diagnostic: bing.diagnostic } };
+  return {
+    ...bing,
+    diagnostic: {
+      ...bing.diagnostic,
+      fallback_used: false
+    }
+  };
 }
+
 export async function onRequestOptions() {
   return json({ ok: true });
 }
@@ -285,7 +254,7 @@ export async function onRequestPost(context) {
   let feedDiagnostic = { status: "not_requested" };
 
   if (topic) {
-    const discovered = await discoverGoogleNews(topic);
+    const discovered = await discoverBingNews(topic);
     candidates.push(...discovered.links);
     feedDiagnostic = discovered.diagnostic;
   }
