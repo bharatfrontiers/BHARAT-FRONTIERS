@@ -30,28 +30,26 @@ jobs:
           node --check functions/api/admin-article.js
           node --check functions/api/admin-articles.js
           node --check functions/api/article-audit.js
-      - name: Validate isolated Preview configs
+      - name: Validate Production Worker configuration
         run: |
           python - <<'PY'
           import json
           import tomllib
           from pathlib import Path
 
-          migrations = json.loads(Path("wrangler.preview-migrations.jsonc").read_text())
-          preview = tomllib.loads(Path("automation-worker/wrangler.preview.toml").read_text())
+          pages = json.loads(Path("wrangler.jsonc").read_text())
           production = tomllib.loads(Path("automation-worker/wrangler.toml").read_text())
+          pages_db = pages["d1_databases"][0]
+          worker_db = production["d1_databases"][0]
 
-          preview_id = migrations["d1_databases"][0]["database_id"]
-          preview_worker_id = preview["d1_databases"][0]["database_id"]
-          production_id = production["d1_databases"][0]["database_id"]
-
-          assert preview_id == preview_worker_id, "Preview migration and Worker DB IDs differ"
-          assert preview_id != production_id, "Preview config must not target production D1"
-          assert preview["name"] != production["name"], "Preview Worker must have a distinct name"
-          assert "crons" not in preview.get("triggers", {}), "Preview Worker must not have cron triggers"
-          assert preview["vars"].get("ALLOW_MANUAL_RUN") == "true", "Preview manual run must be explicitly enabled"
-          assert preview["vars"].get("SITE_BASE_URL", "").startswith("https://"), "Preview Pages URL must use HTTPS"
-          print("Preview configs are isolated from production and contain no cron triggers.")
+          assert pages_db["database_name"] == "bharat-frontiers-db"
+          assert worker_db["database_name"] == "bharat-frontiers-db"
+          assert pages_db["database_id"] == worker_db["database_id"], "Pages and Worker Production D1 IDs differ"
+          assert production["name"] == "bharat-frontiers-automation"
+          assert production["vars"]["SITE_BASE_URL"] == "https://bharat-frontiers.pages.dev"
+          assert set(production["triggers"]["crons"]) == {"0 */3 * * *", "30 3 * * *"}
+          assert "env" not in pages or "preview" not in pages["env"], "Preview environment must not be configured"
+          print("Production Pages and Worker configurations target the same Production database and schedule.")
           PY
       - name: Check patch whitespace
         run: |
