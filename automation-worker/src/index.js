@@ -158,7 +158,7 @@ async function runDiscovery(env, scheduledTime) {
           category: chosen.category.slug,
           stage: "generation-evidence-gate",
           reason: generated.data.error || `HTTP ${generated.status}`,
-          details: generated.data.blocked_paragraph || null
+          details: generated.data.diagnostic || generated.data.blocked_paragraph || null
         });
       } else {
         summary.articles_generated++;

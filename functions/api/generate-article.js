@@ -140,17 +140,46 @@ export async function onRequestPost(context) {
     `SOURCE [${i + 1}]\nTITLE: ${s.title}\nHOST: ${s.source_host}\nURL: ${s.url}\nRETRIEVED TEXT: ${s.excerpt}`
   ).join("\n\n").slice(0, 60000);
 
-  let draft;
+  let generated;
   try {
-    const generated = await context.env.AI.run(MODEL, {
+    generated = await context.env.AI.run(MODEL, {
       messages: [
         { role: "system", content: "Return valid JSON only. Do not invent evidence." },
         { role: "user", content: `Write an original, neutral editorial summary about: ${topic}. Use only the supplied source text. Do not reproduce source wording or copy article passages; paraphrase and attribute. Keep any direct quotation from one source under 25 words. Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources.\n\n${evidenceBundle}` }
       ]
     });
+  } catch (error) {
+    return json({
+      error: "Workers AI inference failed; publication blocked.",
+      diagnostic: {
+        stage: "ai_inference",
+        error_name: String(error?.name || "Error").slice(0, 80),
+        error_message: String(error?.message || "No error message returned").replace(/[\\r\\n\\t]+/g, " ").slice(0, 400),
+        error_code: error?.code == null ? null : String(error.code).slice(0, 80),
+        http_status: Number.isFinite(Number(error?.status)) ? Number(error.status) : null
+      }
+    }, 502);
+  }
+
+  let draft;
+  try {
     draft = parseJsonFromModel(generated);
-  } catch {
-    return json({ error: "AI article generation or JSON parsing failed; publication blocked." }, 502);
+  } catch (error) {
+    const raw = typeof generated === "string"
+      ? generated
+      : generated?.response || generated?.result || generated?.text || "";
+    return json({
+      error: "Workers AI returned output that could not be parsed as the required JSON; publication blocked.",
+      diagnostic: {
+        stage: "model_output_parse",
+        error_name: String(error?.name || "ParseError").slice(0, 80),
+        error_message: String(error?.message || "Unknown parsing error").replace(/[\\r\\n\\t]+/g, " ").slice(0, 300),
+        response_type: typeof generated,
+        response_keys: generated && typeof generated === "object" ? Object.keys(generated).slice(0, 20) : [],
+        response_length: typeof raw === "string" ? raw.length : null,
+        starts_with_code_fence: typeof raw === "string" ? /^\\s*```/.test(raw) : null
+      }
+    }, 502);
   }
 
   const contentHtml = safeArticleHtml(draft.content_html);
