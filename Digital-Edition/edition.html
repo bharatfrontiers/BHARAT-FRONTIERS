@@ -2,7 +2,7 @@
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const safe=u=>{try{return new URL(u,location.href).href}catch{return '#'}};
 const q=new URLSearchParams(location.search);
-const id=q.get('edition')||'2026-09';
+const id=q.get('edition')||'2026-12';
 async function load(){
  let issue,arts=[];
  try{
