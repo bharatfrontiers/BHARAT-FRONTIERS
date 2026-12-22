@@ -217,7 +217,9 @@ export async function onRequestPost(context) {
      more_info_json,source_gate,status,featured,issue,created_at,updated_at)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
   ).bind(
-    articleId, slug, String(draft.title), String(body.editorial_mode === "original_scientific_story"\n      ? `Research-informed scientific editorial. ${draft.subtitle || ""}`.trim()\n      : draft.subtitle || ""),
+    articleId, slug, String(draft.title), String(body.editorial_mode === "original_scientific_story"
+      ? `Research-informed scientific editorial. ${draft.subtitle || ""}`.trim()
+      : draft.subtitle || ""),
     String(body.section || "technology"), String(body.type || "feature"),
     "BHARAT FRONTIERS Editorial Desk", null, String(draft.summary || ""),
     String(body.image || ""), contentHtml, "[]", "publisher_eligible", "draft", 0,
