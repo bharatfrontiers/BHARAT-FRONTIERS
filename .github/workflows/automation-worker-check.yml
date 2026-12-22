@@ -22,6 +22,7 @@ jobs:
           node --check functions/api/automation-reports.js
           node --check functions/api/_source-fetch.js
           node --check functions/api/discover-sources.js
+          node --check functions/api/discover-research.js
           node --check functions/api/generate-article.js
           node --check functions/api/publish-article.js
           node --check functions/api/automation-monthly-issue.js
