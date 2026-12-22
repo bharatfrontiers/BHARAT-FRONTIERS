@@ -80,8 +80,9 @@ async function retrieveSource(url) {
   const finalUrl = fetched.url;
   const sourceHost = fetched.host;
   const html = fetched.body;
-  const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || finalUrl)
-    .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const title = html.match(/<meta[^>]+name=["']citation_title["'][^>]+content=["']([^"']+)["']/i)?.[1]
+    || (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || finalUrl)
+      .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   const excerpt = html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
