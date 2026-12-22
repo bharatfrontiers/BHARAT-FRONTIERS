@@ -1,6 +1,7 @@
 param(
     [string]$ProjectName = "bharat-frontiers",
-    [string]$Branch = "bf-preview-2026-12-22"
+    [string]$Branch = "bf-preview-2026-12-22",
+    [switch]$StageOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -91,10 +92,19 @@ try {
         throw "Staging validation failed: SQL files must never be deployed."
     }
 
-    Write-Host "Staged $copied tracked public assets."
+    Write-Host "Staged $copied tracked public assets in: $stageDir"
     Write-Host "Pages Functions will be bundled from the repository functions/ directory."
-    Write-Host "Deploying Preview branch '$Branch' for project '$ProjectName'."
+    Write-Host "Staged files:"
+    Get-ChildItem -LiteralPath $stageDir -Recurse -File | ForEach-Object {
+        Write-Host (" - " + $_.FullName.Substring($stageDir.Length + 1))
+    }
 
+    if ($StageOnly) {
+        Write-Host "Stage-only mode: no Cloudflare deployment was started."
+        return
+    }
+
+    Write-Host "Deploying Preview branch '$Branch' for project '$ProjectName'."
     & npx wrangler pages deploy $stageDir --project-name $ProjectName --branch $Branch
     if ($LASTEXITCODE -ne 0) {
         throw "Wrangler deployment failed with exit code $LASTEXITCODE."
