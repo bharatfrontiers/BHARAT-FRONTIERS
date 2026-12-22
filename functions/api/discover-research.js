@@ -30,7 +30,8 @@ export async function onRequestPost(context) {
   const timer = setTimeout(() => controller.abort(), 10000);
   try {
     const endpoint = new URL("https://www.ebi.ac.uk/europepmc/webservices/rest/search");
-    endpoint.searchParams.set("query", buildQuery(topic));
+    const currentYear = new Date().getUTCFullYear();
+    endpoint.searchParams.set("query", `${buildQuery(topic)} AND FIRST_PDATE:[${currentYear - 5}-01-01 TO ${currentYear}-12-31]`);
     endpoint.searchParams.set("format", "json");
     endpoint.searchParams.set("pageSize", "12");
     endpoint.searchParams.set("sort_date", "y");
@@ -47,7 +48,7 @@ export async function onRequestPost(context) {
     const results = Array.isArray(data?.resultList?.result) ? data.resultList.result : [];
     const seen = new Set();
     const sources = results
-      .filter(item => item.isOpenAccess === "Y" && item.pmcid)
+      .filter(item => item.isOpenAccess === "Y" && item.pmcid && item.isPreprint !== "Y")
       .map(item => {
         const url = `https://pmc.ncbi.nlm.nih.gov/articles/${encodeURIComponent(item.pmcid)}/`;
         return {
