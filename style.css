@@ -1848,6 +1848,18 @@ button {
     }
 }
 
+/* Keep the publication subject line visible beneath the masthead title. */
+.masthead-copy .masthead-subline {
+    display: block;
+    visibility: visible;
+    opacity: 1;
+    position: relative;
+    z-index: 2;
+    color: #707070;
+    line-height: 1.4;
+    white-space: normal;
+}
+
 @media (max-width: 1000px) {
     .masthead-inner {
         min-height: 132px;
