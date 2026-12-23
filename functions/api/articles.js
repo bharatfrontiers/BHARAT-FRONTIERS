@@ -15,7 +15,7 @@ function applyEditorialCorrections(article){
     ...article,
     ...(title ? {title} : {}),
     ...(typeof article.subtitle === "string"
-      ? {subtitle: article.subtitle.replace(/^\\s*,\\s*/, "").trim()}
+      ? {subtitle: article.subtitle.replace(/^\s*,\s*/, "").trim()}
       : {})
   };
 }
