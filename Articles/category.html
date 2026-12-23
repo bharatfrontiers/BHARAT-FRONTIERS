@@ -174,7 +174,7 @@ async function load(){
   const bySlug=new Map();
   [...localArticles,...liveArticles].forEach(a=>{if(a&&a.slug&&a.status==='published'&&(a.source_gate==='verified'||a.source_gate==='publisher_eligible'||a.source_gate==='editorial_opinion'||sourceCount(a)>0))bySlug.set(a.slug,{...(bySlug.get(a.slug)||{}),...a});});
   articles=[...bySlug.values()];
-  const keys=aliases[c]||[];
+  const keys=aliases[categoryKeyValue]||aliases[categoryKey(c)]||[];
   const filtered=c?articles.filter(a=>keys.includes(String(a.section||'').toLowerCase())):articles;
   const visibleStories=filtered.filter(a=>a.source_gate==='verified'||a.source_gate==='publisher_eligible'||a.source_gate==='editorial_opinion'||sourceCount(a)>0);
   visibleStories.sort((a,b)=>(BFDate.parse(b.published_at||b.date)?.getTime()||0)-(BFDate.parse(a.published_at||a.date)?.getTime()||0));
