@@ -85,7 +85,7 @@
 </main>
 <script>
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const dateLabel=s=>{if(!s)return 'Date not listed';const d=new Date(s+'T00:00:00');return Number.isNaN(d.getTime())?'Date not listed':new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric'}).format(d)};
+const dateLabel=s=>{if(!s)return '';const d=new Date(s);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(d)};
 let all=[],sitePages=[];
 const stopWords=new Set(['a','an','and','are','as','at','be','by','for','from','how','i','in','is','it','of','on','or','the','to','was','what','when','where','which','who','why','with','about','into','your','our','their','this','that','can','could','should','would','do','does','did','me','my','we','you']);
 function normalise(s){return String(s??'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&#39;|&apos;/gi,"'").normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').replace(/\s+/g,' ').trim()}
@@ -148,7 +148,8 @@ function renderArticles(items,terms){
  const grid=document.getElementById('grid');
  grid.innerHTML=items.slice(0,60).map(({a})=>{
   const href='article.html?slug='+encodeURIComponent(a.slug||''),img=imagePath(a.image),category=String(a.section||'General').replace(/-/g,' '),sourceCount=Array.isArray(a.sources)?a.sources.length:0;
-  return '<article class="article-card"><a class="article-card-image'+(img?'':' image-missing')+'" href="'+href+'" aria-label="Read '+esc(a.title)+'">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy" onerror="this.remove();this.parentElement.classList.add(\'image-missing\')">':'')+'</a><div class="article-card-body"><div class="article-card-meta"><span>'+esc(category)+'</span><span>•</span><span>'+esc(a.type||'Article')+'</span></div><h3><a href="'+href+'">'+esc(a.title)+'</a></h3><p class="article-card-summary">'+esc(makeSnippet(a,terms)||a.summary||'Explore this article from BHARAT FRONTIERS.')+'</p><div class="article-card-footer"><span>'+esc(dateLabel(a.published_at||a.date))+(sourceCount?' · '+sourceCount+' sources':'')+'</span><a href="'+href+'">Read article →</a></div></div></article>';
+  const date=dateLabel(a.published_at||a.date),meta=[date,sourceCount?sourceCount+' sources':''].filter(Boolean).join(' · ');
+  return '<article class="article-card"><a class="article-card-image'+(img?'':' image-missing')+'" href="'+href+'" aria-label="Read '+esc(a.title)+'">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy" onerror="this.remove();this.parentElement.classList.add(\'image-missing\')">':'')+'</a><div class="article-card-body"><div class="article-card-meta"><span>'+esc(category)+'</span><span>•</span><span>'+esc(a.type||'Article')+'</span></div><h3><a href="'+href+'">'+esc(a.title)+'</a></h3><p class="article-card-summary">'+esc(makeSnippet(a,terms)||a.summary||'Explore this article from BHARAT FRONTIERS.')+'</p><div class="article-card-footer">'+(meta?'<span>'+esc(meta)+'</span>':'')+'<a href="'+href+'">Read article →</a></div></div></article>';
  }).join('')||'<div class="article-empty">No matching articles. Website page matches, if any, are shown above.</div>';
 }
 async function loadSitePages(){
