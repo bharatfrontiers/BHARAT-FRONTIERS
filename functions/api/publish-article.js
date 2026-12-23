@@ -36,7 +36,7 @@ export async function onRequestPost(context) {
   if (!id) return json({ error: "article id required" }, 400);
 
   const article = await context.env.DB.prepare(
-    `SELECT id,slug,content_html,source_gate,status
+    `SELECT id,slug,content_html,source_gate,status,author
      FROM articles WHERE id=? LIMIT 1`
   ).bind(id).first();
   if (!article) return json({ error: "Article not found" }, 404);
@@ -111,8 +111,35 @@ export async function onRequestPost(context) {
     });
   }
 
+  if (article.source_gate === "editorial_opinion") {
+    const paragraphs = [...String(article.content_html || "").matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi)]
+      .map(match => match[1].replace(/<[^>]+>/g, " ").trim())
+      .filter(Boolean);
+    const headings = [...String(article.content_html || "").matchAll(/<h2>([\\s\\S]*?)<\\/h2>/gi)];
+    const finalHeading = String(headings.at(-1)?.[1] || "").replace(/<[^>]+>/g, " ").trim();
+    if (paragraphs.length < 3 ||
+        finalHeading !== "Author: Shravan Chandra Geerlapally's Perspective" ||
+        article.author !== "Shravan Chandra Geerlapally") {
+      return json({ error: "Publication blocked: original editorial failed author attribution or structure checks." }, 422);
+    }
+    const now = new Date().toISOString();
+    const result = await context.env.DB.prepare(
+      `UPDATE articles SET status='published',published_at=?,updated_at=?
+       WHERE id=? AND status IN ('draft','review','approved') AND source_gate='editorial_opinion'`
+    ).bind(now, now, id).run();
+    if (!result.meta?.changes) {
+      return json({ error: "Article status changed during publication; retry." }, 409);
+    }
+    return json({
+      ok: true, id, slug: article.slug, status: "published",
+      published_at: now, publication_basis: "original_editorial_opinion",
+      source_count: 0, independent_fact_verification: "not_applicable_opinion",
+      editorial_label: "Author: Shravan Chandra Geerlapally's Perspective"
+    });
+  }
+
   if (article.source_gate !== "verified") {
-    return json({ error: "Publication blocked: source gate is neither verified nor publisher-eligible." }, 422);
+    return json({ error: "Publication blocked: source gate is neither verified, publisher-eligible, nor editorial-opinion." }, 422);
   }
 
   const paragraphs = [...String(article.content_html || "").matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
