@@ -3,7 +3,7 @@ export function json(data,status=200){return new Response(JSON.stringify(data,nu
 export function safeUrl(value){try{const u=new URL(String(value));return ["http:","https:"].includes(u.protocol)?u.href:null}catch{return null}}
 export async function readJson(request){try{return await request.json()}catch{return {}}}
 export function slugify(s=""){return String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,120)}
-export function cleanText(s=""){return String(s).replace(/\\s+/g," ").trim()}
+export function cleanText(s=""){return String(s).replace(/\s+/g," ").trim()}
 export function htmlEscape(s=""){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
 export function requireAdmin(request,env){
   const configured=env.ADMIN_KEY;
@@ -12,7 +12,7 @@ export function requireAdmin(request,env){
   if(supplied!==configured) return {ok:false,response:json({error:"Unauthorized"},401)};
   return {ok:true};
 }
-export function hostOf(url){try{return new URL(url).hostname.toLowerCase().replace(/^www\\./,"")}catch{return ""}}
+export function hostOf(url){try{return new URL(url).hostname.toLowerCase().replace(/^www\./,"")}catch{return ""}}
 export function isAllowedHost(url,allowlist){const h=hostOf(url);return allowlist.some(d=>h===d||h.endsWith("."+d))}
 export function sourceTypeForHost(host,primaryDomains){return primaryDomains.some(d=>host===d||host.endsWith("."+d))?"primary":"reputable"}
 export async function fetchSource(url){
@@ -28,10 +28,10 @@ export async function fetchSource(url){
 export function extractPage(url,html){
   const meta=(name)=>{const re=new RegExp(`<meta[^>]+(?:name|property)=["']${name}["'][^>]+content=["']([^"']*)["'][^>]*>`,"i");return (html.match(re)||[])[1]||""};
   const canonical=(html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["'][^>]*>/i)||[])[1]||url;
-  const title=(meta("og:title")||meta("twitter:title")||(html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)||[])[1]||"").replace(/\\s+/g," ").trim();
-  const description=(meta("og:description")||meta("description")||"").replace(/\\s+/g," ").trim();
-  const articleMatch=html.match(/<article[\\s\\S]*?<\\/article>/i);
-  let text=(articleMatch?articleMatch[0]:html).replace(/<script[\\s\\S]*?<\\/script>/gi," ").replace(/<style[\\s\\S]*?<\\/style>/gi," ").replace(/<noscript[\\s\\S]*?<\\/noscript>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/\\s+/g," ").trim();
+  const title=(meta("og:title")||meta("twitter:title")||(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1]||"").replace(/\s+/g," ").trim();
+  const description=(meta("og:description")||meta("description")||"").replace(/\s+/g," ").trim();
+  const articleMatch=html.match(/<article[\s\S]*?<\/article>/i);
+  let text=(articleMatch?articleMatch[0]:html).replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<noscript[\s\S]*?<\/noscript>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/\s+/g," ").trim();
   return {title,description,canonical,text:text.slice(0,12000)};
 }
 function extractModelText(result){
@@ -54,7 +54,7 @@ function extractModelText(result){
       const text=candidate
         .filter(item=>item&&typeof item.text==="string")
         .map(item=>item.text)
-        .join("\\n");
+        .join("\n");
       if(text.trim()) return text;
     }
 
@@ -66,7 +66,7 @@ function extractModelText(result){
         const text=candidate.content
           .filter(item=>item&&typeof item.text==="string")
           .map(item=>item.text)
-          .join("\\n");
+          .join("\n");
         if(text.trim()) return text;
       }
 
@@ -78,7 +78,7 @@ function extractModelText(result){
           const text=nested
             .filter(item=>item&&typeof item.text==="string")
             .map(item=>item.text)
-            .join("\\n");
+            .join("\n");
           if(text.trim()) return text;
         }
       }
@@ -91,7 +91,7 @@ function extractModelText(result){
 }
 export function parseJsonFromModel(result){
   const raw=extractModelText(result).trim();
-  const fenced=raw.match(/\`\`\`json\\s*([\\s\\S]*?)\`\`\`/i)||raw.match(/\`\`\`\\s*([\\s\\S]*?)\`\`\`/i);
+  const fenced=raw.match(/```json\s*([\s\S]*?)```/i)||raw.match(/```\s*([\s\S]*?)```/i);
   const candidate=(fenced?fenced[1]:raw).trim();
   const start=candidate.indexOf("{");
   const end=candidate.lastIndexOf("}");
@@ -127,5 +127,5 @@ export function renderBlocks(blocks,sources){
     const ids=[...(b?.source_ids||[])].map(String).filter(x=>valid.has(x));
     const refs=ids.length?` <sup class="source-markers">${ids.map(x=>`<a href="#source-${x}">[${x}]</a>`).join(" ")}</sup>`:"";
     return `<p>${htmlEscape(text)}${refs}</p>`;
-  }).join("\\n");
+  }).join("\n");
 }
