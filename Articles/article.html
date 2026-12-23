@@ -93,7 +93,7 @@ async function load(){
     <h1>${esc(a.title)}</h1>
     ${a.subtitle?`<p class="article-dek">${esc(a.subtitle)}</p>`:''}
     <p class="article-dek">${esc(a.summary||'')}</p>
-    <div class="article-meta">${esc(a.author||'BHARAT FRONTIERS Editorial Desk')} · ${esc(BFDate.format(a.published_at||a.date))}</div>
+    <div class="article-meta">${esc(a.author||'BHARAT FRONTIERS Editorial Desk')}${BFDate.format(a.published_at||a.date)?' · '+esc(BFDate.format(a.published_at||a.date)):''}</div>
     <div class="print-actions"><button onclick="window.print()">Print / Save as PDF</button></div>
    </header>
    ${image?`<figure class="article-hero"><img src="${safeUrl(image)}" alt="${esc(a.title)}"></figure>`:''}
@@ -105,7 +105,7 @@ async function load(){
            <span class="source-type">${esc(s.source_type || 'publisher source')}</span> —
            <a href="${safeUrl(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || s.url)}</a>
            ${s.publisher ? ` — ${esc(s.publisher)}` : ''}
-           ${s.published_at ? ` <span class="source-date">(Published: ${esc(BFDate.format(s.published_at))})</span>` : ''}
+           ${BFDate.format(s.published_at) ? ` <span class="source-date">(Published: ${esc(BFDate.format(s.published_at))})</span>` : ''}
          </li>
        `).join('')}</ol>`
        : (a.source_gate==='editorial_opinion' ? '<p>This is an original perspective presenting author analysis and opinion, not independently verified news reporting.</p>' : '<p>No source records are attached to this article. This item requires editorial source review.</p>')}
