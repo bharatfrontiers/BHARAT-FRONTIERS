@@ -154,21 +154,21 @@
 
         <label for="searchInput">Search BHARAT FRONTIERS</label>
 
-        <div class="search-form-row">
+        <form class="search-form-row" id="homeSearchForm" role="search">
             <input
                 type="search"
                 id="searchInput"
                 placeholder="Search articles, research, technology, policy..."
-                autocomplete="off">
+                aria-label="Search articles and research"
+                autocomplete="off"
+                required>
 
-            <button type="button"
-                    id="closeSearch">
-                Close
-            </button>
-        </div>
+            <button type="submit" id="searchSubmit">Search</button>
+            <button type="button" id="closeSearch">Close</button>
+        </form>
 
-        <p class="search-note">
-            Search is connected to the publication system in the next integration stage.
+        <p class="search-note" id="searchNote">
+            Search published articles, research, topics, authors, sources and available website pages.
         </p>
 
     </div>
@@ -1067,6 +1067,32 @@
  const year=document.getElementById('currentYear');
  if(year)year.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',year:'numeric'}).format(now);
 })();</script>
+
+
+<script>
+/* Homepage search: open the panel and submit the query to the Knowledge Library. */
+(()=>{
+ const panel=document.getElementById('searchPanel');
+ const openButton=document.getElementById('searchButton');
+ const closeButton=document.getElementById('closeSearch');
+ const input=document.getElementById('searchInput');
+ const form=document.getElementById('homeSearchForm');
+ if(!panel||!openButton||!closeButton||!input||!form)return;
+ const open=()=>{panel.classList.add('show');openButton.setAttribute('aria-expanded','true');input.focus();};
+ const close=()=>{panel.classList.remove('show');openButton.setAttribute('aria-expanded','false');};
+ openButton.setAttribute('aria-controls','searchPanel');
+ openButton.setAttribute('aria-expanded','false');
+ openButton.addEventListener('click',()=>panel.classList.contains('show')?close():open());
+ closeButton.addEventListener('click',close);
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  const query=input.value.trim();
+  if(!query){input.focus();return;}
+  window.location.href='./Articles/index.html?q='+encodeURIComponent(query);
+ });
+ input.addEventListener('keydown',event=>{if(event.key==='Escape')close();});
+})();
+</script>
 
 </body>
 </html>
