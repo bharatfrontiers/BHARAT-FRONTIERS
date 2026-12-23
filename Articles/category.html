@@ -181,7 +181,7 @@ async function load(){
 
   document.title=(c||'Latest')+' — BHARAT FRONTIERS';
   document.getElementById('title').textContent=c||'Latest Knowledge';
-  document.getElementById('intro').textContent=(descriptions[categoryKeyValue]||descriptions[categoryKeyValue.replace(/s$/,'')])||'Current source-backed knowledge stories from BHARAT FRONTIERS, organised for clear reading and deeper exploration.';
+  document.getElementById('intro').textContent=(descriptions[categoryKeyValue]||descriptions[categoryKeyValue.replace(/s$/,'')])||'Reporting, research and analysis from BHARAT FRONTIERS, organised for clear reading and deeper exploration.';
 
   const totalSources=visibleStories.reduce((n,a)=>n+sourceCount(a),0);
   const opinionCount=visibleStories.filter(a=>a.source_gate==='editorial_opinion').length;
