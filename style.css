@@ -1839,6 +1839,13 @@ button {
 .masthead-copy {
     display: block;
     min-width: 0;
+    transform: translateY(8px);
+}
+
+@media (max-width: 700px) {
+    .masthead-copy {
+        transform: translateY(5px);
+    }
 }
 
 @media (max-width: 1000px) {
