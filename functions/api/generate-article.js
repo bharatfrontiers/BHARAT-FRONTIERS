@@ -207,17 +207,16 @@ export async function onRequestPost(context) {
       return json({ error: "Research editorial rejected: the required final Author's Perspective heading is missing." }, 422);
     }
   }
+  const paragraphs = extractParagraphs(contentHtml);
   if (isOriginalPerspective) {
-    const headings = [...contentHtml.matchAll(/<h2>([\\s\\S]*?)<\\/h2>/gi)];
+    const headings = [...contentHtml.matchAll(/<h2>([\s\S]*?)<\/h2>/gi)];
     const finalHeading = textOnly(headings.at(-1)?.[1] || "");
-    const paragraphs = extractParagraphs(contentHtml);
     if (!draft.title || paragraphs.length < 3 ||
         finalHeading !== "Author: Shravan Chandra Geerlapally's Perspective" ||
         paragraphs.some(p => p.source_numbers.length)) {
       return json({ error: "Original editorial rejected: it must contain at least three paragraphs, no fabricated source markers, and the exact final author-perspective heading." }, 422);
     }
   } else {
-    const paragraphs = extractParagraphs(contentHtml);
     if (!draft.title || paragraphs.length < 2 || paragraphs.some(p => !p.source_numbers.length)) {
       return json({ error: "Draft failed structural claim citation checks; no article was saved." }, 422);
     }
