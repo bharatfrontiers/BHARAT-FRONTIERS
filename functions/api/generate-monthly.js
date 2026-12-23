@@ -285,9 +285,7 @@ export async function onRequestPost(context) {
   const month =
     String(
       body.issue ||
-      new Date()
-        .toISOString()
-        .slice(0, 7)
+      currentIstMonth()
     );
 
   const topics =
