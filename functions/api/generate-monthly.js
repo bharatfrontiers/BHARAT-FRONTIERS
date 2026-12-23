@@ -8,6 +8,17 @@ import {
 const TEXT_MODEL =
   "@cf/meta/llama-3.1-8b-instruct-fast";
 
+function currentIstMonth(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit"
+  }).formatToParts(date);
+  const year = parts.find(part => part.type === "year")?.value;
+  const month = parts.find(part => part.type === "month")?.value;
+  return `${year}-${month}`;
+}
+
 const TRUSTED = [
   { domain: "gov.in", type: "government" },
   { domain: "nic.in", type: "government" },
