@@ -159,12 +159,14 @@ function categoryKey(value){
 function sourceCount(a){return Array.isArray(a.sources)?a.sources.filter(s=>s.verified!==0).length:Number(a.source_count||0)}
 function publishedDate(a){return BFDate.format(a.published_at||a.date)}
 async function load(){
-  const rawCategory=new URLSearchParams(location.search).get('category')||'';\n  const categoryKeyValue=categoryKey(rawCategory);\n  const c=categoryNames[categoryKeyValue]||rawCategory;
+  const rawCategory=new URLSearchParams(location.search).get('category')||'';
+  const categoryKeyValue=categoryKey(rawCategory);
+  const c=categoryNames[categoryKeyValue]||rawCategory;
   // Render the requested category immediately; do not flash a generic "Section" heading
   // while the article feeds are loading.
   document.title=(c||'Latest')+' — BHARAT FRONTIERS';
   document.getElementById('title').textContent=c||'Latest Knowledge';
-  document.getElementById('intro').textContent=descriptions[c]||'Current source-backed knowledge stories from BHARAT FRONTIERS, organised for clear reading and deeper exploration.';
+  document.getElementById('intro').textContent=(descriptions[categoryKeyValue]||descriptions[categoryKeyValue.replace(/s$/,'')])||'Current source-backed knowledge stories from BHARAT FRONTIERS, organised for clear reading and deeper exploration.';
   let liveArticles=[],localArticles=[];
   try{const r=await fetch('../api/articles?status=published');if(r.ok){const j=await r.json();liveArticles=j.articles||[];}}catch{}
   try{localArticles=await fetch('../Data/articles.json').then(r=>r.json());}catch{}
@@ -178,7 +180,7 @@ async function load(){
 
   document.title=(c||'Latest')+' — BHARAT FRONTIERS';
   document.getElementById('title').textContent=c||'Latest Knowledge';
-  document.getElementById('intro').textContent=descriptions[c]||'Current source-backed knowledge stories from BHARAT FRONTIERS, organised for clear reading and deeper exploration.';
+  document.getElementById('intro').textContent=(descriptions[categoryKeyValue]||descriptions[categoryKeyValue.replace(/s$/,'')])||'Current source-backed knowledge stories from BHARAT FRONTIERS, organised for clear reading and deeper exploration.';
 
   const totalSources=visibleStories.reduce((n,a)=>n+sourceCount(a),0);
   const opinionCount=visibleStories.filter(a=>a.source_gate==='editorial_opinion').length;
