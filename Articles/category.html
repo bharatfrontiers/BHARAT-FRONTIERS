@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Section — BHARAT FRONTIERS</title>
-<meta name="description" content="Source-backed knowledge stories from BHARAT FRONTIERS.">
+<meta name="description" content="Articles, reporting and analysis from BHARAT FRONTIERS.">
 <link rel="icon" type="image/png" href="../Assets/Logos/bharat-frontiers-icon.png">
 <link rel="stylesheet" href="../style.css">
 <style>
@@ -93,9 +93,9 @@
 
 <main class="section-page">
   <section class="section-intro">
-    <p class="section-kicker">BHARAT FRONTIERS · KNOWLEDGE TOPIC</p>
+    <p class="section-kicker">BHARAT FRONTIERS · EDITORIAL SECTION</p>
     <h1 id="title" class="section-title">Latest Knowledge</h1>
-    <p id="intro" class="section-description">Source-backed knowledge stories, research developments, technology, policy and ideas from the current edition.</p>
+    <p id="intro" class="section-description">Reporting, research, ideas and analysis across the subjects shaping India and the world.</p>
     <div class="section-stats" id="stats"></div>
   </section>
 
@@ -104,14 +104,14 @@
   <section id="stories-section" hidden>
     <div class="story-heading">
       <h2>More from this section</h2>
-      <p>Additional stories from the current issue</p>
+      <p>More reporting, ideas and analysis from this section</p>
     </div>
     <div id="stories" class="story-list"></div>
   </section>
 
   <section class="section-note">
-    <h2>About this section</h2>
-    <p id="section-note-text">BHARAT FRONTIERS distinguishes source-verified reporting from clearly labelled original perspectives and analysis.</p>
+    <h2>Editorial approach</h2>
+    <p id="section-note-text">Our articles draw on credible publications, research and documented evidence. Commentary and opinion are identified clearly and are not presented as news reporting.</p>
   </section>
 </main>
 
@@ -167,7 +167,7 @@ async function load(){
   // while the article feeds are loading.
   document.title=(c||'Latest')+' — BHARAT FRONTIERS';
   document.getElementById('title').textContent=c||'Latest Knowledge';
-  document.getElementById('intro').textContent=(descriptions[categoryKeyValue]||descriptions[categoryKeyValue.replace(/s$/,'')])||'Current source-backed knowledge stories from BHARAT FRONTIERS, organised for clear reading and deeper exploration.';
+  document.getElementById('intro').textContent=(descriptions[categoryKeyValue]||descriptions[categoryKeyValue.replace(/s$/,'')])||'Reporting, research and analysis from BHARAT FRONTIERS, organised for clear reading and deeper exploration.';
   let liveArticles=[],localArticles=[];
   try{const r=await fetch('../api/articles?status=published');if(r.ok){const j=await r.json();liveArticles=j.articles||[];}}catch{}
   try{localArticles=await fetch('../Data/articles.json').then(r=>r.json());}catch{}
@@ -185,22 +185,22 @@ async function load(){
 
   const totalSources=visibleStories.reduce((n,a)=>n+sourceCount(a),0);
   const opinionCount=visibleStories.filter(a=>a.source_gate==='editorial_opinion').length;
-  document.getElementById('stats').innerHTML=`<span><strong>${visibleStories.length}</strong> published stories</span><span><strong>${totalSources}</strong> verified source records</span><span><strong>${opinionCount}</strong> original perspectives</span>`;
+  document.getElementById('stats').innerHTML=`<span><strong>${visibleStories.length}</strong> published stories</span><span><strong>${totalSources}</strong> references</span><span><strong>${opinionCount}</strong> commentary articles</span>`;
 
   if(!visibleStories.length){
-    document.getElementById('lead').innerHTML='<div class="empty-state">No eligible published stories are currently assigned to this section.</div>';
+    document.getElementById('lead').innerHTML='<div class="empty-state">There are no published articles in this section at present. Please check back for new coverage.</div>';
     return;
   }
 
   const lead=visibleStories[0];
-  const leadImage=lead.image?`<figure class="section-lead-image"><img src="${safeUrl(lead.image)}" alt="${esc(lead.title)}"></figure>`:`<div class="section-no-image"><span>Source-backed editorial story</span></div>`;
+  const leadImage=lead.image?`<figure class="section-lead-image"><img src="${safeUrl(lead.image)}" alt="${esc(lead.title)}"></figure>`:`<div class="section-no-image"><span>Featured article</span></div>`;
   document.getElementById('lead').innerHTML=`
     <article class="section-lead ${lead.image?'has-image':''}">
       <div class="section-lead-copy">
         <div class="section-meta">${esc(lead.section||c||'Knowledge')} · ${esc(lead.type||'Article')}</div>
         <h2><a href="article.html?slug=${encodeURIComponent(lead.slug)}">${esc(lead.title)}</a></h2>
         <p class="section-lead-summary">${esc(lead.summary||'')}</p>
-        <div class="section-lead-content">Published ${esc(publishedDate(lead))} · ${lead.source_gate==='editorial_opinion'?'Original perspective · Author analysis':'Source-backed reporting · '+sourceCount(lead)+' verified source'+(sourceCount(lead)===1?'':'s')}.</div>
+        <div class="section-lead-content">Published ${esc(publishedDate(lead))} · ${lead.source_gate==='editorial_opinion'?'Commentary · Author analysis':'Reporting · '+sourceCount(lead)+' reference'+(sourceCount(lead)===1?'':'s')}.</div>
         <a class="read-link" href="article.html?slug=${encodeURIComponent(lead.slug)}">Read the full story →</a>
       </div>
       ${leadImage}
@@ -218,13 +218,13 @@ async function load(){
           <p>${esc(a.summary||'')}</p>
           <a class="read-link" href="article.html?slug=${encodeURIComponent(a.slug)}">Open full article →</a>
         </div>
-        <div class="story-side"><strong>${a.source_gate==='editorial_opinion'?'Original perspective':sourceCount(a)+' verified source'+(sourceCount(a)===1?'':'s')}</strong>${esc(publishedDate(a))}</div>
+        <div class="story-side"><strong>${a.source_gate==='editorial_opinion'?'Commentary':sourceCount(a)+' reference'+(sourceCount(a)===1?'':'s')}</strong>${esc(publishedDate(a))}</div>
       </article>`).join('');
   }
 
   document.getElementById('section-note-text').textContent=c
-    ? `${c} stories are selected from the current BHARAT FRONTIERS publication set. Source-verified reporting and original perspectives are identified separately.`
-    : 'BHARAT FRONTIERS distinguishes source-verified reporting from original perspectives. Opinion articles are not presented as independently verified news.';
+    ? `${c} coverage brings together reporting, research and commentary from the BHARAT FRONTIERS editorial collection. Opinion articles are identified clearly and are not presented as news reporting.`
+    : 'BHARAT FRONTIERS draws on credible publications, research and documented evidence. Commentary and opinion are identified clearly and kept distinct from news reporting.';
 }
 load();
 </script>
