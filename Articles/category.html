@@ -93,8 +93,8 @@
 
 <main class="section-page">
   <section class="section-intro">
-    <p class="section-kicker">BHARAT FRONTIERS · MONTHLY KNOWLEDGE EDITION</p>
-    <h1 id="title" class="section-title">Section</h1>
+    <p class="section-kicker">BHARAT FRONTIERS · KNOWLEDGE TOPIC</p>
+    <h1 id="title" class="section-title">Latest Knowledge</h1>
     <p id="intro" class="section-description">Source-backed knowledge stories, research developments, technology, policy and ideas from the current edition.</p>
     <div class="section-stats" id="stats"></div>
   </section>
@@ -144,6 +144,11 @@ function sourceCount(a){return Array.isArray(a.sources)?a.sources.filter(s=>s.ve
 function publishedDate(a){return BFDate.format(a.published_at||a.date)}
 async function load(){
   const c=new URLSearchParams(location.search).get('category')||'';
+  // Render the requested category immediately; do not flash a generic "Section" heading
+  // while the article feeds are loading.
+  document.title=(c||'Latest')+' — BHARAT FRONTIERS';
+  document.getElementById('title').textContent=c||'Latest Knowledge';
+  document.getElementById('intro').textContent=descriptions[c]||'Current source-backed knowledge stories from BHARAT FRONTIERS, organised for clear reading and deeper exploration.';
   let liveArticles=[],localArticles=[];
   try{const r=await fetch('../api/articles?status=published');if(r.ok){const j=await r.json();liveArticles=j.articles||[];}}catch{}
   try{localArticles=await fetch('../Data/articles.json').then(r=>r.json());}catch{}
