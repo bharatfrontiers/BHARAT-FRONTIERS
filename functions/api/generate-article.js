@@ -7,7 +7,7 @@ import {
 } from "./_utils.js";
 import { fetchTrustedHtml } from "./_source-fetch.js";
 
-const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+const MODEL = "@cf/meta/llama-3.1-8b-instruct";
 const TRUSTED = [
   "gov.in", "nic.in", "isro.gov.in", "dst.gov.in", "meity.gov.in",
   "pib.gov.in", "niti.gov.in", "education.gov.in", "dos.gov.in",
