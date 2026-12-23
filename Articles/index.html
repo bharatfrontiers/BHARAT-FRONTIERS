@@ -68,13 +68,13 @@
 <body>
 <div class="utility-bar"><div class="site-shell utility-inner"><div class="utility-left"><a href="../">THE KNOWLEDGE POST</a><span class="utility-separator">•</span><a href="./">Latest</a></div><div class="utility-right"><a href="../Digital-Edition/">Digital Edition</a><a href="../Pages/about.html">About Us</a><a href="../">Home</a></div></div></div>
 <header class="masthead"><div class="site-shell masthead-inner"><div class="masthead-brand"><a href="../index.html" class="masthead-logo-link"><img src="../Assets/Logos/bharat-frontiers-official-logo.png" alt="BHARAT FRONTIERS official logo" class="masthead-logo"></a><div class="masthead-copy"><a href="../index.html" class="masthead-title-link"><h1>BHARAT FRONTIERS</h1></a><p class="masthead-tagline">The Knowledge Post</p><p class="masthead-subline">SCIENCE <span>•</span> TECHNOLOGY <span>•</span> POLICY <span>•</span> BUSINESS</p></div></div></div></header>
-<nav class="navigation" aria-label="Primary navigation"><div class="site-shell navigation-inner"><a href="../">Home</a><a href="category.html?category=Science">Science</a><a href="category.html?category=Technology">Technology</a><a href="category.html?category=Policy">Policy</a><a href="category.html?category=Business">Business</a><a href="category.html?category=Research">Research</a><a href="category.html?category=Analysis">Analysis</a><a href="category.html?category=Innovation">Innovation</a><a href="category.html?category=Culture">Culture</a><a href="../Digital-Edition/">Digital Edition</a><a href="../Pages/about.html">About Us</a></div></nav>
+<nav class="navigation" aria-label="Primary navigation"><div class="site-shell navigation-inner"><a href="../">Home</a><a href="category.html?category=Science">Science</a><a href="category.html?category=Technology">Technology</a><a href="category.html?category=Research">Research</a><a href="category.html?category=Policy">Policy</a><a href="category.html?category=Business">Business</a><a href="category.html?category=Economy">Economy</a><a href="category.html?category=Health">Health</a><a href="category.html?category=Culture">Culture</a><a href="../Digital-Edition/">Digital Edition</a><a href="../Pages/about.html">About Us</a></div></nav>
 <main class="articles-page">
 <section class="articles-intro" aria-labelledby="articles-title">
 <div class="articles-intro-copy"><div class="articles-kicker">BHARAT FRONTIERS · KNOWLEDGE LIBRARY</div><h1 class="articles-title" id="articles-title">Explore ideas.<br>Understand the future.</h1><p class="articles-deck">A curated reading space for research, discoveries, technology, policy and the ideas shaping India and the world.</p></div>
 <aside class="articles-aside"><span class="aside-mark">Knowledge, with context.</span><strong>Read beyond the headline</strong>Explore thoughtful articles with source notes and references. Our aim is to make important ideas clear, useful and traceable.</aside>
 </section>
-<nav class="articles-topics" aria-label="Explore knowledge topics"><a href="category.html?category=Science">Science</a><a href="category.html?category=Technology">Technology</a><a href="category.html?category=Research">Research</a><a href="category.html?category=Policy">Policy</a><a href="category.html?category=Business">Business</a><a href="category.html?category=Innovation">Innovation</a><a href="category.html?category=Culture">Culture</a></nav>
+<nav class="articles-topics" aria-label="Explore knowledge topics"><a href="category.html?category=Research">Research</a><a href="category.html?category=Technology">Technology</a><a href="category.html?category=Education">Education</a><a href="category.html?category=Society">Society</a><a href="category.html?category=Culture">Culture</a><a href="category.html?category=Technology%20%26%20Innovation">Technology &amp; Innovation</a><a href="category.html?category=Environment">Environment</a><a href="category.html?category=Economy">Economy</a><a href="category.html?category=Science">Science</a><a href="category.html?category=Health">Health</a><a href="category.html?category=India">India</a><a href="category.html?category=World">World</a><a href="category.html?category=Policy">Policy</a><a href="category.html?category=Business">Business</a><a href="category.html?category=Explainers">Explainers</a></nav>
 <section aria-label="Find articles">
 <div class="articles-library-heading"><div><div class="section-label">THE EDITORIAL COLLECTION</div><h2>Knowledge Library</h2></div><p>Search published titles, summaries, sections, article types and authors.</p></div>
 <div class="articles-tools"><input id="q" type="search" placeholder="Search titles, summaries, sections, article types or authors…" aria-label="Search published article listings"><select id="section" aria-label="Filter by section"><option value="">All sections</option></select></div>
@@ -86,6 +86,7 @@
 <script>
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const dateLabel=s=>{if(!s)return '';const d=new Date(s);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(d)};
+const sectionKey=s=>{const key=String(s||'').trim().toLowerCase().replace(/&/g,'-').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');return key==='technology-and-innovation'?'technology-innovation':key==='explainers'?'explainer':key};
 const sectionLabel=s=>{const key=String(s||'').toLowerCase().replace(/-/g,' ').trim();const labels={'technology innovation':'Technology & Innovation','explainer':'Explainers','business':'Business','culture':'Culture','economy':'Economy','education':'Education','environment':'Environment','health':'Health','india':'India','policy':'Policy','research':'Research','science':'Science','society':'Society','technology':'Technology','world':'World','analysis':'Analysis'};return labels[key]||key.replace(/\b\w/g,c=>c.toUpperCase())};
 let all=[],sitePages=[];
 const stopWords=new Set(['a','an','and','are','as','at','be','by','for','from','how','i','in','is','it','of','on','or','the','to','was','what','when','where','which','who','why','with','about','into','your','our','their','this','that','can','could','should','would','do','does','did','me','my','we','you']);
@@ -132,7 +133,7 @@ function render(){
   renderArticles(all.map(a=>({a,score:0})),terms);return;
  }
  const ranked=all.map(a=>({a,...scoreFields(articleFields(a),terms,phrase)}))
-  .filter(x=>(!terms.length||x.matched>0)&&(!sec||String(x.a.section||'').toLowerCase()===sec))
+  .filter(x=>(!terms.length||x.matched>0)&&(!sec||sectionKey(x.a.section)===sec))
   .sort((a,b)=>b.score-a.score||b.coverage-a.coverage);
  const pages=sitePages.map(p=>({p,...scoreFields({title:normalise(p.title),summary:normalise(p.summary),tags:'',meta:normalise(p.path),body:normalise(p.text)},terms,phrase)}))
   .filter(x=>terms.length&&x.matched>0)
@@ -194,8 +195,10 @@ async function loadSitePages(){
   catch(fallbackError){document.getElementById('count').textContent='Unable to load';document.getElementById('grid').innerHTML='<div class="article-empty">The article library is temporarily unavailable. Please try again later.</div>';return}
  }
  sitePages=await loadSitePages();
- const sections=[...new Set(all.map(a=>String(a.section||'').toLowerCase()).filter(Boolean))].sort();
- sections.forEach(s=>document.getElementById('section').insertAdjacentHTML('beforeend','<option value="'+esc(s)+'">'+esc(sectionLabel(s))+'</option>'));
+ let taxonomy=[];try{const r=await fetch('../Data/categories.json',{cache:'no-cache'});if(r.ok)taxonomy=await r.json();}catch{};
+ const categoryLabels=new Map((Array.isArray(taxonomy)?taxonomy:[]).map(x=>[sectionKey(x.slug||x.name),x.name]));
+ const sections=[...new Set([...(Array.isArray(taxonomy)?taxonomy.map(x=>sectionKey(x.slug||x.name)):[]),...all.map(a=>sectionKey(a.section)).filter(Boolean)])].sort((a,b)=>(categoryLabels.get(a)||sectionLabel(a)).localeCompare(categoryLabels.get(b)||sectionLabel(b)));
+ sections.forEach(s=>document.getElementById('section').insertAdjacentHTML('beforeend','<option value="'+esc(s)+'">'+esc(categoryLabels.get(s)||sectionLabel(s))+'</option>'));
  const params=new URLSearchParams(location.search);
  if(params.get('q'))document.getElementById('q').value=params.get('q');
  render();
