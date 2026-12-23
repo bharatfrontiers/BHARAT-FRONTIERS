@@ -135,25 +135,30 @@ export async function onRequestPost(context) {
     eligibleSources.push(source);
   }
 
-  if (eligibleSources.length < 1) {
+  const isOriginalPerspective = body.editorial_mode === "original_perspective";
+  if (eligibleSources.length < 1 && !isOriginalPerspective) {
     return json({
       error: "No reachable article URLs from approved publisher domains were supplied.",
       eligible_source_count: 0
     }, 422);
   }
 
-  const evidenceBundle = eligibleSources.map((s, i) =>
-    `SOURCE [${i + 1}]\nTITLE: ${s.title}\nHOST: ${s.source_host}\nURL: ${s.url}\nRETRIEVED TEXT: ${s.excerpt}`
-  ).join("\n\n").slice(0, 60000);
+  const evidenceBundle = eligibleSources.length
+    ? eligibleSources.map((s, i) =>
+        `SOURCE [${i + 1}]\nTITLE: ${s.title}\nHOST: ${s.source_host}\nURL: ${s.url}\nRETRIEVED TEXT: ${s.excerpt}`
+      ).join("\n\n").slice(0, 60000)
+    : "No current sources were discovered. Write an explicitly labelled opinion/perspective piece using durable general knowledge only; do not assert recent events, new findings, precise statistics, dates, or unsupported factual claims.";
 
   let generated;
   try {
     generated = await context.env.AI.run(MODEL, {
       messages: [
         { role: "system", content: "Return valid JSON only. Do not invent evidence." },
-        { role: "user", content: `${body.editorial_mode === "original_scientific_story"
-          ? `Write an original research-informed scientific editorial about: ${topic}. This is NOT breaking news and must not imply a new experiment or a result produced by Bharat Frontiers. Use only the supplied peer-reviewed/open-access research text. Distinguish established findings from interpretation, limitations, unresolved questions and proposed future directions. Explain why the evidence matters in plain language without overstating clinical, commercial or policy readiness. Do not invent statistics, sample sizes, dates, quotations, findings or references. End the article with the exact heading <h2>Author's Perspective - Shravanchandra G</h2>. This must be the final section heading, and its text must clearly label interpretation as perspective, not established evidence.`
-          : `Write an original, neutral editorial summary about: ${topic}. Use only the supplied source text. Do not reproduce source wording or copy article passages; paraphrase and attribute. Keep any direct quotation from one source under 25 words.`} Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources.\\n\\n${evidenceBundle}` }
+        { role: "user", content: `${isOriginalPerspective
+          ? `Write an original, category-specific opinion article about: ${topic}. No current sources were found, so do NOT present this as news or claim a recent development. Use durable, widely established general knowledge only. Focus on analysis, trade-offs, practical implications, unanswered questions and plausible future directions. Do not invent statistics, dates, named events, quotations, research findings or citations. Clearly distinguish general background from the author's analysis. Avoid specific factual claims that would require current verification. End with the exact final heading <h2>Author: Shravan Chandra Geerlapally's Perspective</h2>, followed by a short paragraph explicitly labelled as the author's perspective.`
+          : body.editorial_mode === "original_scientific_story"
+            ? `Write an original research-informed scientific editorial about: ${topic}. This is NOT breaking news and must not imply a new experiment or a result produced by Bharat Frontiers. Use only the supplied peer-reviewed/open-access research text. Distinguish established findings from interpretation, limitations, unresolved questions and proposed future directions. Explain why the evidence matters in plain language without overstating clinical, commercial or policy readiness. Do not invent statistics, sample sizes, dates, quotations, findings or references. End the article with the exact heading <h2>Author's Perspective - Shravanchandra G</h2>. This must be the final section heading, and its text must clearly label interpretation as perspective, not established evidence.`
+            : `Write an original, neutral editorial summary about: ${topic}. Use only the supplied source text. Do not reproduce source wording or copy article passages; paraphrase and attribute. Keep any direct quotation from one source under 25 words.`} Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. ${isOriginalPerspective ? "Do not add source markers or a references list." : "Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources."}\\n\\n${evidenceBundle}` }
       ]
     });
   } catch (error) {
@@ -202,14 +207,25 @@ export async function onRequestPost(context) {
       return json({ error: "Research editorial rejected: the required final Author's Perspective heading is missing." }, 422);
     }
   }
-  const paragraphs = extractParagraphs(contentHtml);
-  if (!draft.title || paragraphs.length < 2 || paragraphs.some(p => !p.source_numbers.length)) {
-    return json({ error: "Draft failed structural claim citation checks; no article was saved." }, 422);
-  }
+  if (isOriginalPerspective) {
+    const headings = [...contentHtml.matchAll(/<h2>([\\s\\S]*?)<\\/h2>/gi)];
+    const finalHeading = textOnly(headings.at(-1)?.[1] || "");
+    const paragraphs = extractParagraphs(contentHtml);
+    if (!draft.title || paragraphs.length < 3 ||
+        finalHeading !== "Author: Shravan Chandra Geerlapally's Perspective" ||
+        paragraphs.some(p => p.source_numbers.length)) {
+      return json({ error: "Original editorial rejected: it must contain at least three paragraphs, no fabricated source markers, and the exact final author-perspective heading." }, 422);
+    }
+  } else {
+    const paragraphs = extractParagraphs(contentHtml);
+    if (!draft.title || paragraphs.length < 2 || paragraphs.some(p => !p.source_numbers.length)) {
+      return json({ error: "Draft failed structural claim citation checks; no article was saved." }, 422);
+    }
 
-  const usedNumbers = [...new Set(paragraphs.flatMap(p => p.source_numbers))];
-  if (usedNumbers.some(n => !Number.isInteger(n) || n < 1 || n > eligibleSources.length)) {
-    return json({ error: "Draft contains an invalid source marker; no article was saved." }, 422);
+    const usedNumbers = [...new Set(paragraphs.flatMap(p => p.source_numbers))];
+    if (usedNumbers.some(n => !Number.isInteger(n) || n < 1 || n > eligibleSources.length)) {
+      return json({ error: "Draft contains an invalid source marker; no article was saved." }, 422);
+    }
   }
   const articleId = uid();
   const slug = String(draft.title).toLowerCase().normalize("NFKD")
@@ -232,8 +248,10 @@ export async function onRequestPost(context) {
       ? `Research-informed scientific editorial. ${draft.subtitle || ""}`.trim()
       : draft.subtitle || ""),
     String(body.section || "technology"), String(body.type || "feature"),
-    "BHARAT FRONTIERS Editorial Desk", null, String(draft.summary || ""),
-    String(body.image || ""), contentHtml, "[]", "publisher_eligible", "draft", 0,
+    isOriginalPerspective ? "Shravan Chandra Geerlapally" : "BHARAT FRONTIERS Editorial Desk",
+    null, String(draft.summary || ""),
+    String(body.image || ""), contentHtml, "[]",
+    isOriginalPerspective ? "editorial_opinion" : "publisher_eligible", "draft", 0,
     body.issue || null, now, now
   ).run();
 
@@ -253,7 +271,8 @@ export async function onRequestPost(context) {
     ok: true,
     article: {
       id: articleId, slug, title: draft.title, summary: draft.summary || "",
-      content_html: contentHtml, status: "draft", source_gate: "publisher_eligible",
+      content_html: contentHtml, status: "draft",
+      source_gate: isOriginalPerspective ? "editorial_opinion" : "publisher_eligible",
       sources: sourceRows.map(({ excerpt, ...s }) => s)
     },
     evidence_audit: {
