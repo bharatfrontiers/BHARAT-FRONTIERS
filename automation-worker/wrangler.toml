@@ -5,6 +5,12 @@ compatibility_date = "2026-12-21"
 [triggers]
 crons = ["30 18 * * *"]
 
+[observability.logs]
+enabled = true
+invocation_logs = true
+persist = true
+head_sampling_rate = 1.0
+
 [vars]
 SITE_BASE_URL = "https://bharat-frontiers.pages.dev"
 
