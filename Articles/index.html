@@ -76,8 +76,8 @@
 </section>
 <nav class="articles-topics" aria-label="Explore knowledge topics"><a href="category.html?category=Science">Science</a><a href="category.html?category=Technology">Technology</a><a href="category.html?category=Research">Research</a><a href="category.html?category=Policy">Policy</a><a href="category.html?category=Business">Business</a><a href="category.html?category=Innovation">Innovation</a><a href="category.html?category=Culture">Culture</a></nav>
 <section aria-label="Find articles">
-<div class="articles-library-heading"><div><div class="section-label">THE EDITORIAL COLLECTION</div><h2>Knowledge Library</h2></div><p>Search across article text, topics, authors and cited sources.</p></div>
-<div class="articles-tools"><input id="q" type="search" placeholder="Search titles, article text, topics, authors or sources…" aria-label="Search the full knowledge library"><select id="section" aria-label="Filter by section"><option value="">All sections</option></select></div>
+<div class="articles-library-heading"><div><div class="section-label">THE EDITORIAL COLLECTION</div><h2>Knowledge Library</h2></div><p>Search published titles, summaries, sections, article types and authors.</p></div>
+<div class="articles-tools"><input id="q" type="search" placeholder="Search titles, summaries, topics, article types or authors…" aria-label="Search published article listings"><select id="section" aria-label="Filter by section"><option value="">All sections</option></select></div>
 <div class="articles-results"><h2 id="resultsHeading">Explore all articles</h2><span class="articles-count" id="count" aria-live="polite">Loading website content…</span></div>
 <div id="pageResults" class="site-search-pages" hidden></div>
 <div id="grid" class="articles-grid" aria-live="polite"><div class="article-empty">Loading the knowledge library…</div></div>
@@ -86,6 +86,7 @@
 <script>
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const dateLabel=s=>{if(!s)return '';const d=new Date(s);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(d)};
+const sectionLabel=s=>{const key=String(s||'').toLowerCase().replace(/-/g,' ').trim();const labels={'technology innovation':'Technology & Innovation','explainer':'Explainers','business':'Business','culture':'Culture','economy':'Economy','education':'Education','environment':'Environment','health':'Health','india':'India','policy':'Policy','research':'Research','science':'Science','society':'Society','technology':'Technology','world':'World','analysis':'Analysis'};return labels[key]||key.replace(/\b\w/g,c=>c.toUpperCase())};
 let all=[],sitePages=[];
 const stopWords=new Set(['a','an','and','are','as','at','be','by','for','from','how','i','in','is','it','of','on','or','the','to','was','what','when','where','which','who','why','with','about','into','your','our','their','this','that','can','could','should','would','do','does','did','me','my','we','you']);
 function normalise(s){return String(s??'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&#39;|&apos;/gi,"'").normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').replace(/\s+/g,' ').trim()}
@@ -125,7 +126,7 @@ function render(){
  const pageBox=document.getElementById('pageResults'),grid=document.getElementById('grid');
  if(!query&&!sec){
   document.getElementById('resultsHeading').textContent='Explore all articles';
-  document.getElementById('count').textContent=all.length+' articles · '+sitePages.length+' website pages';
+  document.getElementById('count').textContent=all.length+' articles · '+sitePages.filter(p=>p.type!=='E-Paper issue').length+' website pages · '+sitePages.filter(p=>p.type==='E-Paper issue').length+' digital editions';
   pageBox.hidden=true;pageBox.innerHTML='';
   renderArticles(all.map(a=>({a,score:0})),terms);return;
  }
@@ -136,7 +137,7 @@ function render(){
   .filter(x=>terms.length&&x.matched>0)
   .sort((a,b)=>b.score-a.score||b.coverage-a.coverage);
  document.getElementById('resultsHeading').textContent='Search results';
- document.getElementById('count').textContent=ranked.length+' articles · '+pages.length+' website pages';
+ document.getElementById('count').textContent=ranked.length+' articles · '+pages.filter(x=>x.p.type!=='E-Paper issue').length+' pages · '+pages.filter(x=>x.p.type==='E-Paper issue').length+' editions';
  pageBox.hidden=false;
  pageBox.innerHTML=pages.length?pages.slice(0,12).map(({p})=>'<a class="site-search-page" href="'+esc(p.url)+'"><small>Website page · '+esc(p.type)+'</small><strong>'+esc(p.title)+'</strong><span>'+esc(p.summary||p.text.slice(0,170))+'</span></a>').join(''):'';
  renderArticles(ranked,terms);
@@ -147,7 +148,7 @@ function render(){
 function renderArticles(items,terms){
  const grid=document.getElementById('grid');
  grid.innerHTML=items.slice(0,60).map(({a})=>{
-  const href='article.html?slug='+encodeURIComponent(a.slug||''),img=imagePath(a.image),category=String(a.section||'General').replace(/-/g,' '),sourceCount=Array.isArray(a.sources)?a.sources.length:0;
+  const href='article.html?slug='+encodeURIComponent(a.slug||''),img=imagePath(a.image),category=sectionLabel(a.section||'General'),sourceCount=Number(a.source_count|| (Array.isArray(a.sources)?a.sources.length:0));
   const date=dateLabel(a.published_at||a.date),meta=[date,sourceCount?sourceCount+' sources':''].filter(Boolean).join(' · ');
   return '<article class="article-card"><a class="article-card-image'+(img?'':' image-missing')+'" href="'+href+'" aria-label="Read '+esc(a.title)+'">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy" onerror="this.remove();this.parentElement.classList.add(\'image-missing\')">':'')+'</a><div class="article-card-body"><div class="article-card-meta"><span>'+esc(category)+'</span><span>•</span><span>'+esc(a.type||'Article')+'</span></div><h3><a href="'+href+'">'+esc(a.title)+'</a></h3><p class="article-card-summary">'+esc(makeSnippet(a,terms)||a.summary||'Explore this article from BHARAT FRONTIERS.')+'</p><div class="article-card-footer">'+(meta?'<span>'+esc(meta)+'</span>':'')+'<a href="'+href+'">Read article →</a></div></div></article>';
  }).join('')||'<div class="article-empty">No matching articles. Website page matches, if any, are shown above.</div>';
@@ -193,7 +194,7 @@ async function loadSitePages(){
  }
  sitePages=await loadSitePages();
  const sections=[...new Set(all.map(a=>String(a.section||'').toLowerCase()).filter(Boolean))].sort();
- sections.forEach(s=>document.getElementById('section').insertAdjacentHTML('beforeend','<option value="'+esc(s)+'">'+esc(s.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()))+'</option>'));
+ sections.forEach(s=>document.getElementById('section').insertAdjacentHTML('beforeend','<option value="'+esc(s)+'">'+esc(sectionLabel(s))+'</option>'));
  const params=new URLSearchParams(location.search);
  if(params.get('q'))document.getElementById('q').value=params.get('q');
  render();
