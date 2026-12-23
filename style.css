@@ -1848,6 +1848,27 @@ button {
     }
 }
 
+/* Keep the BHARAT FRONTIERS masthead wordmark on one line at every viewport. */
+.masthead-copy h1 {
+    white-space: nowrap;
+    max-width: none;
+    font-size: clamp(34px, 4vw, 52px);
+    line-height: .95;
+}
+
+@media (max-width: 1000px) {
+    .masthead-copy h1 {
+        font-size: clamp(27px, 4.2vw, 40px);
+    }
+}
+
+@media (max-width: 700px) {
+    .masthead-copy h1 {
+        font-size: clamp(18px, 5.2vw, 32px);
+        letter-spacing: -.045em;
+    }
+}
+
 /* Keep the publication subject line visible beneath the masthead title. */
 .masthead-copy .masthead-subline {
     display: block;
