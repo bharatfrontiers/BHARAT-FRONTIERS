@@ -159,7 +159,8 @@ export async function onRequestPost(context) {
           : body.editorial_mode === "original_scientific_story"
             ? `Write an original research-informed scientific editorial about: ${topic}. This is NOT breaking news and must not imply a new experiment or a result produced by Bharat Frontiers. Use only the supplied peer-reviewed/open-access research text. Distinguish established findings from interpretation, limitations, unresolved questions and proposed future directions. Explain why the evidence matters in plain language without overstating clinical, commercial or policy readiness. Do not invent statistics, sample sizes, dates, quotations, findings or references. End the article with the exact heading <h2>Author's Perspective - Shravanchandra G</h2>. This must be the final section heading, and its text must clearly label interpretation as perspective, not established evidence.`
             : `Write an original, neutral editorial summary about: ${topic}. Use only the supplied source text. Do not reproduce source wording or copy article passages; paraphrase and attribute. Keep any direct quotation from one source under 25 words.`} Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. ${isOriginalPerspective ? "Do not add source markers or a references list." : "Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources."}\\n\\n${evidenceBundle}` }
-      ]
+      ],
+      response_format: { type: "json_object" }
     });
   } catch (error) {
     return json({
