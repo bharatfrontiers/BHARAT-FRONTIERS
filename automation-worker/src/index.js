@@ -104,17 +104,18 @@ async function runDiscovery(env, scheduledTime) {
 
   try {
     const candidates = [];
-    // Rotate through the full editorial taxonomy in overlapping groups so each
-    // three-hour cycle remains bounded while every category is revisited regularly.
-    const cycleIndex = Math.floor(effectiveScheduledAt / (3 * 60 * 60 * 1000)) % CATEGORIES.length;
-    const categoriesForRun = Array.from(
-      { length: Math.min(7, CATEGORIES.length) },
-      (_, index) => CATEGORIES[(cycleIndex + index) % CATEGORIES.length]
-    );
-    for (const category of categoriesForRun) {
-      summary.categories_scanned++;
+    // Discover across the complete editorial taxonomy on every scheduled or
+    // authenticated manual run. A failed category is recorded without
+    // suppressing the remaining categories.
+    const discoveryResults = await Promise.all(CATEGORIES.map(async category => {
       const topic = `${category.name} India latest developments`;
       const discovered = await sitePost(env, "/api/discover-sources", { topic });
+      return { category, topic, discovered };
+    }));
+
+    for (const item of discoveryResults) {
+      summary.categories_scanned++;
+      const { category, topic, discovered } = item;
       if (!discovered.ok || !Array.isArray(discovered.data.sources)) {
         summary.blocked_or_failed.push({
           category: category.slug,
@@ -124,33 +125,71 @@ async function runDiscovery(env, scheduledTime) {
         continue;
       }
       const sources = discovered.data.sources;
-      const hosts = new Set(sources.map(s => hostOf(s.url)).filter(Boolean));
       if (!sources.length) continue;
       summary.categories_with_candidates++;
-      candidates.push({ category, topic, sources, host_count: hosts.size });
+      candidates.push({
+        category,
+        topic,
+        sources,
+        host_count: new Set(sources.map(source => hostOf(source.url)).filter(Boolean)).size
+      });
     }
 
+    // Process one evidence-backed article per eligible category (up to 15 per
+    // run), rather than selecting only one winner for the entire publication.
     candidates.sort((a, b) => b.host_count - a.host_count);
-    let chosen = null;
-    let freshSources = [];
     for (const candidate of candidates) {
-      const unused = await filterNewSources(db, candidate.sources);
-      if (unused.length >= 1) {
-        chosen = candidate;
-        freshSources = unused;
-        break;
+      const freshSources = await filterNewSources(db, candidate.sources);
+      if (!freshSources.length) {
+        summary.duplicate_candidates_skipped++;
+        continue;
       }
-      summary.duplicate_candidates_skipped++;
+
+      const generated = await sitePost(env, "/api/generate-article", {
+        topic: candidate.topic,
+        section: candidate.category.slug,
+        type: "news-analysis",
+        sources: freshSources.slice(0, 6).map(source => ({ url: source.url }))
+      });
+
+      if (!generated.ok || !generated.data.article?.id) {
+        summary.blocked_or_failed.push({
+          category: candidate.category.slug,
+          stage: "generation-evidence-gate",
+          reason: generated.data.error || `HTTP ${generated.status}`,
+          details: generated.data.diagnostic || generated.data.blocked_paragraph || null
+        });
+        continue;
+      }
+
+      summary.articles_generated++;
+      const article = generated.data.article;
+      const published = await sitePost(env, "/api/publish-article", { id: article.id });
+      if (published.ok && published.data.status === "published") {
+        summary.articles_published++;
+        summary.published.push({
+          id: article.id,
+          slug: article.slug,
+          title: article.title,
+          category: candidate.category.slug
+        });
+      } else {
+        summary.blocked_or_failed.push({
+          category: candidate.category.slug,
+          article_id: article.id,
+          stage: "publication-gate",
+          reason: published.data.error || `HTTP ${published.status}`
+        });
+      }
     }
 
-    if (!chosen) {
-      // News discovery is preferred. If it yields no fresh eligible source,
-      // search open-access journal literature and create a clearly labelled
-      // research-informed editorial instead of inventing a news event.
+    // Use open-access research as an editorial fallback only when the news
+    // pipeline produced no publication. Never fabricate a breaking-news item.
+    if (summary.articles_published === 0) {
       summary.research_fallback_attempted = true;
-      const fallbackCategory = categoriesForRun.find(category =>
+      const fallbackCategory = CATEGORIES.find(category =>
         ["health", "science", "research"].includes(category.slug)
-      ) || categoriesForRun[0];
+      ) || CATEGORIES[0];
       const research = await sitePost(env, "/api/discover-research", {
         topic: fallbackCategory.name
       });
@@ -163,77 +202,65 @@ async function runDiscovery(env, scheduledTime) {
       } else {
         summary.research_sources_found = research.data.sources.length;
         const unusedResearch = await filterNewSources(db, research.data.sources);
-        if (unusedResearch.length) {
-          chosen = {
-            category: fallbackCategory,
-            topic: `${fallbackCategory.name}: evidence and emerging research`,
-            editorial_mode: "original_scientific_story"
-          };
-          freshSources = unusedResearch;
-          summary.research_fallback_used = true;
-        } else {
+        if (!unusedResearch.length) {
           summary.blocked_or_failed.push({
             category: fallbackCategory.slug,
             stage: "research-fallback-selection",
             reason: "No new open-access research full-text sources were available."
           });
+        } else {
+          const generated = await sitePost(env, "/api/generate-article", {
+            topic: `${fallbackCategory.name}: evidence and emerging research`,
+            section: fallbackCategory.slug,
+            type: "feature",
+            editorial_mode: "original_scientific_story",
+            sources: unusedResearch.slice(0, 6).map(source => ({ url: source.url }))
+          });
+          if (!generated.ok || !generated.data.article?.id) {
+            summary.blocked_or_failed.push({
+              category: fallbackCategory.slug,
+              stage: "research-editorial-generation",
+              reason: generated.data.error || `HTTP ${generated.status}`,
+              details: generated.data.diagnostic || null
+            });
+          } else {
+            summary.research_fallback_used = true;
+            summary.articles_generated++;
+            const article = generated.data.article;
+            const published = await sitePost(env, "/api/publish-article", { id: article.id });
+            if (published.ok && published.data.status === "published") {
+              summary.articles_published++;
+              summary.published.push({
+                id: article.id,
+                slug: article.slug,
+                title: article.title,
+                category: fallbackCategory.slug,
+                editorial_mode: "original_scientific_story"
+              });
+            } else {
+              summary.blocked_or_failed.push({
+                category: fallbackCategory.slug,
+                article_id: article.id,
+                stage: "research-editorial-publication",
+                reason: published.data.error || `HTTP ${published.status}`
+              });
+            }
+          }
         }
       }
     }
 
-    if (!chosen) {
-      summary.blocked_or_failed.push({
-        stage: "selection",
-        reason: "Neither news discovery nor open-access research discovery produced a fresh eligible source. No unsupported article was generated."
+    if (summary.articles_published > 0) {
+      const issueUpdate = await sitePost(env, "/api/automation-monthly-issue", {
+        month: new Date().toISOString().slice(0, 7)
       });
-    } else {
-      const generated = await sitePost(env, "/api/generate-article", {
-        topic: chosen.topic,
-        section: chosen.category.slug,
-        type: chosen.editorial_mode ? "feature" : "news-analysis",
-        editorial_mode: chosen.editorial_mode || null,
-        sources: freshSources.slice(0, 6).map(s => ({ url: s.url }))
-      });
-
-      if (!generated.ok || !generated.data.article?.id) {
-        summary.blocked_or_failed.push({
-          category: chosen.category.slug,
-          stage: "generation-evidence-gate",
-          reason: generated.data.error || `HTTP ${generated.status}`,
-          details: generated.data.diagnostic || generated.data.blocked_paragraph || null
-        });
+      if (issueUpdate.ok && issueUpdate.data.ok) {
+        summary.monthly_issue_updated = !issueUpdate.data.skipped;
       } else {
-        summary.articles_generated++;
-        const article = generated.data.article;
-        const published = await sitePost(env, "/api/publish-article", { id: article.id });
-        if (published.ok && published.data.status === "published") {
-          summary.articles_published++;
-          summary.published.push({
-            id: article.id,
-            slug: article.slug,
-            title: article.title,
-            category: chosen.category.slug
-          });
-          const issueUpdate = await sitePost(env, "/api/automation-monthly-issue", {
-            month: new Date().toISOString().slice(0, 7)
-          });
-          if (issueUpdate.ok && issueUpdate.data.ok) {
-            summary.monthly_issue_updated = !issueUpdate.data.skipped;
-          } else {
-            summary.blocked_or_failed.push({
-              stage: "monthly-issue-assembly",
-              article_id: article.id,
-              reason: issueUpdate.data.error || issueUpdate.data.reason || `HTTP ${issueUpdate.status}`
-            });
-          }
-        } else {
-          summary.blocked_or_failed.push({
-            category: chosen.category.slug,
-            article_id: article.id,
-            stage: "publication-gate",
-            reason: published.data.error || `HTTP ${published.status}`
-          });
-        }
+        summary.blocked_or_failed.push({
+          stage: "monthly-issue-assembly",
+          reason: issueUpdate.data.error || issueUpdate.data.reason || `HTTP ${issueUpdate.status}`
+        });
       }
     }
 
@@ -351,19 +378,18 @@ export default {
     }
 
     if (url.pathname === "/health") {
-      const manualRunEnabled = env.ALLOW_MANUAL_RUN === "true";
       return Response.json({
         ok: true,
         service: "bharat-frontiers-automation",
-        manual_run_enabled: manualRunEnabled,
-        schedules: manualRunEnabled ? [] : ["30 18 * * *"],
+        manual_run_enabled: true,
+        schedules: ["30 18 * * *"],
         schedule_note: "Schedule strings are configuration metadata; this endpoint cannot confirm that Cron Triggers are deployed or executing."
       });
     }
 
-    // Manual execution is available only when explicitly enabled in a
-    // non-production environment (the Preview Worker config sets this flag).
-    if (url.pathname === "/run" && request.method === "POST" && env.ALLOW_MANUAL_RUN === "true") {
+    // Manual execution is available in Production only through the same
+    // authenticated pipeline and shared execution lock used by the schedule.
+    if (url.pathname === "/run" && request.method === "POST") {
       const suppliedKey = request.headers.get("X-Admin-Key") || "";
       if (!env.ADMIN_KEY || suppliedKey !== env.ADMIN_KEY) {
         return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
