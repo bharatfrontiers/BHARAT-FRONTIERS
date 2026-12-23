@@ -13,7 +13,7 @@ export async function onRequestGet(context) {
     const rows = await context.env.DB.prepare(
       `SELECT a.* FROM articles a
        JOIN issue_articles ia ON ia.article_id=a.id
-       WHERE ia.issue_id=? AND a.status='published' AND a.source_gate IN ('verified','publisher_eligible')
+       WHERE ia.issue_id=? AND a.status='published' AND a.source_gate IN ('verified','publisher_eligible','editorial_opinion')
        ORDER BY ia.sort_order`
     ).bind(id).all();
 
