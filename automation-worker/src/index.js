@@ -69,7 +69,7 @@ async function filterNewSources(db, sources) {
   return fresh;
 }
 
-async function runDiscovery(env, scheduledTime) {
+async function runDiscovery(env, scheduledTime, mode = "scheduled") {
   const db = env.DB;
   const runId = uid();
   const started = nowIso();
@@ -79,7 +79,7 @@ async function runDiscovery(env, scheduledTime) {
 
   await db.prepare(
     "INSERT INTO agent_runs(id,command,status,started_at,message) VALUES(?,?,?,?,?)"
-  ).bind(runId, "scheduled-discovery-publish", "running", started, "Scheduled run started.").run();
+  ).bind(runId, mode === "manual" ? "manual-discovery-publish" : "scheduled-discovery-publish", "running", started, `${mode === "manual" ? "Manual" : "Scheduled"} run started.`).run();
 
   const scheduledAtMs = Number(scheduledTime);
   const effectiveScheduledAt = Number.isFinite(scheduledAtMs) && scheduledAtMs > 0
@@ -88,6 +88,7 @@ async function runDiscovery(env, scheduledTime) {
 
   const summary = {
     run_id: runId,
+    mode,
     scheduled_at: new Date(effectiveScheduledAt).toISOString(),
     categories_scanned: 0,
     categories_with_candidates: 0,
@@ -351,19 +352,19 @@ export default {
     }
 
     if (url.pathname === "/health") {
-      const manualRunEnabled = env.ALLOW_MANUAL_RUN === "true";
       return Response.json({
         ok: true,
         service: "bharat-frontiers-automation",
-        manual_run_enabled: manualRunEnabled,
-        schedules: manualRunEnabled ? [] : ["30 18 * * *"],
+        manual_run_enabled: Boolean(env.ADMIN_KEY),
+        schedules: ["30 18 * * *"],
         schedule_note: "Schedule strings are configuration metadata; this endpoint cannot confirm that Cron Triggers are deployed or executing."
       });
     }
 
-    // Manual execution is available only when explicitly enabled in a
-    // non-production environment (the Preview Worker config sets this flag).
-    if (url.pathname === "/run" && request.method === "POST" && env.ALLOW_MANUAL_RUN === "true") {
+    // Manual execution is available in Production, but only to callers with
+    // the same administrator secret used by the Pages publishing endpoints.
+    // It shares the scheduled pipeline lock and source-URL duplicate checks.
+    if (url.pathname === "/run" && request.method === "POST") {
       const suppliedKey = request.headers.get("X-Admin-Key") || "";
       if (!env.ADMIN_KEY || suppliedKey !== env.ADMIN_KEY) {
         return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
@@ -371,7 +372,7 @@ export default {
       if (!env.DB) {
         return Response.json({ ok: false, error: "D1 binding DB is not configured" }, { status: 500 });
       }
-      const summary = await runDiscovery(env, Date.now());
+      const summary = await runDiscovery(env, Date.now(), "manual");
       return Response.json({ ok: true, summary });
     }
 
