@@ -275,14 +275,11 @@ Issue
 Permanent topics — one per line
 </label>
 
-<textarea id="monthlyTopics">Science
-Technology
-Research
-Artificial Intelligence
-Semiconductors
-Policy
-Business
-Innovation</textarea>
+<textarea id="monthlyTopics">Policy Design in India: From Ambitious Goals to Effective Implementation
+Global Challenges: Climate, Technology and Economic Resilience
+Health Research: Turning Scientific Discovery into Better Care
+Society in Transition: Education, Work and Inclusive Development
+The Enduring Challenges of Business and Industry</textarea>
 
 <label for="monthlyAdminKey">
 Admin key
@@ -846,7 +843,8 @@ async function prepareMonthlyIssue(){
     raw
       .split(/\n+/)
       .map(function(value){
-        return value.trim();
+        // Ignore accidental leading/trailing commas or whitespace in pasted topic lines.
+        return value.replace(/^[,\\s]+|[,\\s]+$/g,"");
       })
       .filter(Boolean);
 
