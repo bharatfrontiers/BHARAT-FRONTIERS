@@ -7,9 +7,9 @@ export async function onRequestGet(context){
 
   if(slug){
     const article=await context.env.DB.prepare(
-      `SELECT * FROM articles WHERE slug=? AND status='published' AND source_gate IN ('verified','publisher_eligible')`
+      `SELECT * FROM articles WHERE slug=? AND status='published' AND source_gate IN ('verified','publisher_eligible','editorial_opinion')`
     ).bind(slug).first();
-    if(!article) return json({error:"Article not found or source verification is incomplete"},404);
+    if(!article) return json({error:"Article not found or publication eligibility requirements are incomplete"},404);
 
     const src=await context.env.DB.prepare(
       `SELECT title,publisher,url,published_at,retrieved_at,source_type,verified
@@ -19,7 +19,7 @@ export async function onRequestGet(context){
     const related=await context.env.DB.prepare(
       `SELECT id,slug,title,section,type,summary,published_at
        FROM articles
-       WHERE status='published' AND source_gate IN ('verified','publisher_eligible') AND section=? AND id<>?
+       WHERE status='published' AND source_gate IN ('verified','publisher_eligible','editorial_opinion') AND section=? AND id<>?
        ORDER BY published_at DESC LIMIT 6`
     ).bind(article.section,article.id).all();
 
@@ -33,7 +33,7 @@ export async function onRequestGet(context){
             a.image,a.status,a.featured,a.issue,a.source_gate,
             (SELECT COUNT(*) FROM sources s WHERE s.article_id=a.id) AS source_count
      FROM articles a
-     WHERE a.status='published' AND a.source_gate IN ('verified','publisher_eligible')
+     WHERE a.status='published' AND a.source_gate IN ('verified','publisher_eligible','editorial_opinion')
      ORDER BY a.published_at DESC LIMIT 100`
   ).all();
 
