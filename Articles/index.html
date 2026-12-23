@@ -1,7 +1,97 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Articles — BHARAT FRONTIERS</title><link rel="icon" href="../Assets/Logos/bharat-frontiers-icon.png"><link rel="stylesheet" href="../style.css"></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore source-backed reporting, research and original perspectives from BHARAT FRONTIERS.">
+<title>Articles — BHARAT FRONTIERS</title>
+<link rel="icon" href="../Assets/Logos/bharat-frontiers-icon.png">
+<link rel="stylesheet" href="../style.css">
+<style>
+/* Articles library: page-scoped editorial layout */
+.articles-page{max-width:1240px;margin:0 auto;padding:54px 28px 80px}
+.articles-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.48fr);gap:32px;align-items:end;border-bottom:1px solid #d6d6d6;padding:0 0 30px;margin-bottom:26px}
+.articles-kicker{color:#b85b16;font-size:11px;font-weight:800;letter-spacing:.17em;text-transform:uppercase}
+.articles-title{font:700 clamp(42px,6vw,68px)/.98 Georgia,serif;letter-spacing:-.045em;margin:9px 0 12px}
+.articles-deck{max-width:690px;color:#5e625f;font:18px/1.55 Georgia,serif;margin:0}
+.articles-aside{border-left:3px solid #d76b18;padding:5px 0 5px 18px;color:#656565;font-size:13px;line-height:1.6}
+.articles-aside strong{display:block;color:#171717;font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+.articles-tools{display:grid;grid-template-columns:minmax(220px,1fr) 220px;gap:12px;margin:28px 0 20px}
+.articles-tools input,.articles-tools select{width:100%;min-height:48px;border:1px solid #c9c9c5;border-radius:3px;background:#fff;padding:0 15px;color:#202020;font:14px Arial,sans-serif}
+.articles-tools input:focus,.articles-tools select:focus{outline:2px solid #d76b18;outline-offset:1px}
+.articles-results{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 13px;border-bottom:3px solid #171717;margin-bottom:20px}
+.articles-results h2{font:700 22px Georgia,serif;margin:0}
+.articles-count{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#737373}
+.articles-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 22px}
+.article-card{min-width:0;background:#fff;border:1px solid #e2e2de;transition:transform .2s ease,box-shadow .2s ease}
+.article-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(20,20,20,.09)}
+.article-card-image{display:block;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#eeeae2,#d9e0dc);position:relative}
+.article-card-image img{width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.article-card:hover .article-card-image img{transform:scale(1.035)}
+.article-card-image.image-missing:after{content:"BHARAT FRONTIERS";position:absolute;inset:0;display:grid;place-items:center;color:#777;font:700 11px Arial,sans-serif;letter-spacing:.2em}
+.article-card-body{padding:19px 20px 21px}
+.article-card-meta{display:flex;flex-wrap:wrap;gap:7px 10px;align-items:center;color:#9a4e18;font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}
+.article-card h3{font:700 25px/1.08 Georgia,serif;letter-spacing:-.02em;margin:10px 0}
+.article-card h3 a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.article-card-summary{font:14px/1.55 Arial,sans-serif;color:#626262;margin:0 0 16px}
+.article-card-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #e5e5e2;padding-top:12px;color:#777;font-size:11px}
+.article-card-footer a{color:#1b1b1b;font-weight:800;white-space:nowrap}
+.article-card-footer a:hover{color:#b85b16}
+.article-empty{grid-column:1/-1;padding:42px 20px;text-align:center;background:#f5f5f2;color:#666}
+@media(max-width:900px){.articles-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.articles-intro{grid-template-columns:1fr}.articles-aside{max-width:560px}}
+@media(max-width:600px){.articles-page{padding:34px 16px 56px}.articles-grid{grid-template-columns:1fr;gap:18px}.articles-tools{grid-template-columns:1fr}.articles-title{font-size:48px}.articles-deck{font-size:16px}.article-card-body{padding:17px}.article-card h3{font-size:23px}}
+@media(prefers-reduced-motion:reduce){.article-card,.article-card-image img{transition:none}}
+</style>
+</head>
+<body>
 <div class="utility-bar"><div class="site-shell utility-inner"><div class="utility-left"><a href="../">THE KNOWLEDGE POST</a><span class="utility-separator">•</span><a href="./">Latest</a></div><div class="utility-right"><a href="../Digital-Edition/">Digital Edition</a><a href="../">Home</a></div></div></div>
 <header class="masthead"><div class="site-shell masthead-inner"><div class="masthead-brand"><a href="../index.html" class="masthead-logo-link"><img src="../Assets/Logos/bharat-frontiers-official-logo.png" alt="BHARAT FRONTIERS official logo" class="masthead-logo"></a><div class="masthead-copy"><a href="../index.html" class="masthead-title-link"><h1>BHARAT FRONTIERS</h1></a><p class="masthead-tagline">The Knowledge Post</p><p class="masthead-subline">SCIENCE <span>•</span> TECHNOLOGY <span>•</span> POLICY <span>•</span> BUSINESS</p></div></div></div></header>
-<nav class="navigation"><div class="site-shell navigation-inner"><a href="../">Home</a><a href="category.html?category=Science">Science</a><a href="category.html?category=Technology">Technology</a><a href="category.html?category=Policy">Policy</a><a href="category.html?category=Business">Business</a><a href="category.html?category=Research">Research</a><a href="category.html?category=Analysis">Analysis</a><a href="category.html?category=Innovation">Innovation</a><a href="category.html?category=Culture">Culture</a><a href="../Digital-Edition/">Digital Edition</a></div></nav>
-<main class="page"><p class="eyebrow">KNOWLEDGE LIBRARY</p><h1>Articles</h1><p>Source-backed editorial articles from the current monthly issue.</p><div class="filterbar"><input id="q" placeholder="Search title or topic…"><select id="section"><option value="">All sections</option></select></div><div id="grid" class="grid"></div></main><script>
-const esc=s=>String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));let all=[];function render(){let q=document.getElementById('q').value.toLowerCase(),sec=document.getElementById('section').value;let x=all.filter(a=>(!q||(a.title+' '+a.summary+' '+a.section).toLowerCase().includes(q))&&(!sec||a.section===sec));document.getElementById('grid').innerHTML=x.map(a=>`<article class="card"><a href="article.html?slug=${encodeURIComponent(a.slug)}"><img src="${esc(a.image)}" alt="${esc(a.title)}"></a><div class="card-body"><div class="meta">${esc(a.section)} · ${esc(a.type)}</div><h3><a href="article.html?slug=${encodeURIComponent(a.slug)}">${esc(a.title)}</a></h3><p>${esc(a.summary)}</p><a class="read" href="article.html?slug=${encodeURIComponent(a.slug)}">Read article →</a></div></article>`).join('')||'<p>No matching articles.</p>'}(async()=>{try{const live=await fetch('../api/articles?status=published');if(!live.ok)throw Error('Live article API unavailable');const data=await live.json();all=data.articles||[];if(!all.length)throw Error('No live articles available')}catch(e){all=await fetch('../Data/articles.json').then(r=>r.json())}[...new Set(all.map(a=>a.section))].sort().forEach(s=>document.getElementById('section').insertAdjacentHTML('beforeend',`<option value="${esc(s)}">${esc(s)}</option>`));render();const u=new URLSearchParams(location.search);if(u.get('q')){document.getElementById('q').value=u.get('q');render()}})();document.getElementById('q').oninput=render;document.getElementById('section').onchange=render;
-</script></body></html>
+<nav class="navigation" aria-label="Primary navigation"><div class="site-shell navigation-inner"><a href="../">Home</a><a href="category.html?category=Science">Science</a><a href="category.html?category=Technology">Technology</a><a href="category.html?category=Policy">Policy</a><a href="category.html?category=Business">Business</a><a href="category.html?category=Research">Research</a><a href="category.html?category=Analysis">Analysis</a><a href="category.html?category=Innovation">Innovation</a><a href="category.html?category=Culture">Culture</a><a href="../Digital-Edition/">Digital Edition</a></div></nav>
+<main class="articles-page">
+<section class="articles-intro" aria-labelledby="articles-title">
+<div><div class="articles-kicker">BHARAT FRONTIERS · KNOWLEDGE LIBRARY</div><h1 class="articles-title" id="articles-title">Ideas that move<br>the frontier.</h1><p class="articles-deck">Explore reporting, research and clearly labelled original perspectives across science, technology, policy, business and society.</p></div>
+<aside class="articles-aside"><strong>Our editorial approach</strong>Every article should make its evidence discoverable. Open an article to read its source notes, references and editorial context.</aside>
+</section>
+<section aria-label="Find articles">
+<div class="articles-tools"><input id="q" type="search" placeholder="Search articles, topics or keywords…" aria-label="Search articles"><select id="section" aria-label="Filter by section"><option value="">All sections</option></select></div>
+<div class="articles-results"><h2>Latest articles</h2><span class="articles-count" id="count" aria-live="polite">Loading articles…</span></div>
+<div id="grid" class="articles-grid" aria-live="polite"><div class="article-empty">Loading the knowledge library…</div></div>
+</section>
+</main>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const dateLabel=s=>{if(!s)return 'Date not listed';const d=new Date(s+'T00:00:00');return Number.isNaN(d.getTime())?'Date not listed':new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric'}).format(d)};
+let all=[];
+function imagePath(value){if(!value)return '';if(/^https:\/\//i.test(value)||value.startsWith('/'))return value;if(value.startsWith('../'))return value;return '../Images/Articles/'+value}
+function render(){
+ const q=document.getElementById('q').value.trim().toLowerCase(),sec=document.getElementById('section').value;
+ const items=all.filter(a=>(!q||[a.title,a.summary,a.section,...(a.tags||[])].join(' ').toLowerCase().includes(q))&&(!sec||String(a.section||'').toLowerCase()===sec));
+ document.getElementById('count').textContent=items.length+' '+(items.length===1?'article':'articles');
+ document.getElementById('grid').innerHTML=items.map(a=>{
+  const href='article.html?slug='+encodeURIComponent(a.slug||'');
+  const img=imagePath(a.image);
+  const category=String(a.section||'General').replace(/-/g,' ');
+  const sourceCount=Array.isArray(a.sources)?a.sources.length:0;
+  return '<article class="article-card"><a class="article-card-image'+(img?'':' image-missing')+'" href="'+href+'" aria-label="Read '+esc(a.title)+'">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy" onerror="this.remove();this.parentElement.classList.add(\'image-missing\')">':'')+'</a><div class="article-card-body"><div class="article-card-meta"><span>'+esc(category)+'</span><span>•</span><span>'+esc(a.type||'Article')+'</span></div><h3><a href="'+href+'">'+esc(a.title)+'</a></h3><p class="article-card-summary">'+esc(a.summary||'Explore this article from BHARAT FRONTIERS.')+'</p><div class="article-card-footer"><span>'+esc(dateLabel(a.published_at||a.date))+(sourceCount?' · '+sourceCount+' sources':'')+'</span><a href="'+href+'">Read article →</a></div></div></article>';
+ }).join('')||'<div class="article-empty">No articles match that search. Try another keyword or section.</div>';
+}
+(async()=>{
+ try{
+  const live=await fetch('../api/articles?status=published');
+  if(!live.ok)throw new Error('Published article API unavailable');
+  const data=await live.json();all=Array.isArray(data.articles)?data.articles:[];
+  if(!all.length)throw new Error('No published articles returned');
+ }catch(error){
+  try{const fallback=await fetch('../Data/articles.json');if(!fallback.ok)throw new Error('Article archive unavailable');const data=await fallback.json();all=Array.isArray(data)?data.filter(a=>a.status==='published'):[]}
+  catch(fallbackError){document.getElementById('count').textContent='Unable to load';document.getElementById('grid').innerHTML='<div class="article-empty">The article library is temporarily unavailable. Please try again later.</div>';return}
+ }
+ const sections=[...new Set(all.map(a=>String(a.section||'').toLowerCase()).filter(Boolean))].sort();
+ sections.forEach(s=>document.getElementById('section').insertAdjacentHTML('beforeend','<option value="'+esc(s)+'">'+esc(s.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()))+'</option>'));
+ render();
+ const params=new URLSearchParams(location.search);if(params.get('q')){document.getElementById('q').value=params.get('q');render()}
+})();
+document.getElementById('q').addEventListener('input',render);
+document.getElementById('section').addEventListener('change',render);
+</script>
+</body>
+</html>
