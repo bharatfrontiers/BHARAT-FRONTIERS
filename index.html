@@ -1035,7 +1035,7 @@
 (async()=>{
  try{
   const data=await fetch('./Data/articles.json').then(r=>r.json());
-  const articles=data.filter(a=>a.status==='published'&&(a.source_gate==='verified'||a.source_gate==='publisher_eligible'||(Array.isArray(a.sources)&&a.sources.length)));
+  const articles=data.filter(a=>a.status==='published'&&(a.source_gate==='verified'||a.source_gate==='publisher_eligible'||a.source_gate==='editorial_opinion'||(Array.isArray(a.sources)&&a.sources.length)));
   articles.sort((a,b)=>String(b.published_at||b.date||'').localeCompare(String(a.published_at||a.date||'')));
   const a=articles[0];
   if(a){
