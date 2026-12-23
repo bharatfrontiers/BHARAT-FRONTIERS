@@ -89,35 +89,47 @@ function extractModelText(result){
 
   throw new Error("No usable generated text found in the Workers AI response.");
 }
-export function parseJsonFromModel(result){
-  const raw=extractModelText(result).trim();
-  const fenced=raw.match(/```json\s*([\s\S]*?)```/i)||raw.match(/```\s*([\s\S]*?)```/i);
-  const candidate=(fenced?fenced[1]:raw).trim();
-  const start=candidate.indexOf("{");
-  const end=candidate.lastIndexOf("}");
-
-  if(start<0||end<start) throw new Error("AI did not return valid JSON.");
-
-  let parsed;
-  try{
-    parsed=JSON.parse(candidate.slice(start,end+1));
-  }catch(error){
-    throw new Error(`AI returned invalid JSON: ${error.message}`);
+function findStructuredArticle(value, depth=0){
+  if(!value||typeof value!=="object"||depth>5) return null;
+  if(!Array.isArray(value)&&typeof value.title==="string"&&typeof value.content_html==="string") return value;
+  const keys=["response","result","output","data","message"];
+  for(const key of keys){
+    const found=findStructuredArticle(value[key],depth+1);
+    if(found) return found;
   }
-
+  if(Array.isArray(value.choices)){
+    for(const choice of value.choices){
+      const found=findStructuredArticle(choice?.message?.content??choice?.text??choice,depth+1);
+      if(found) return found;
+    }
+  }
+  return null;
+}
+export function parseJsonFromModel(result){
+  let parsed=findStructuredArticle(result);
+  if(!parsed){
+    const raw=extractModelText(result).trim();
+    const fenced=raw.match(/```json\s*([\s\S]*?)```/i)||raw.match(/```\s*([\s\S]*?)```/i);
+    const candidate=(fenced?fenced[1]:raw).trim();
+    const start=candidate.indexOf("{");
+    const end=candidate.lastIndexOf("}");
+    if(start<0||end<start) throw new Error("AI did not return valid JSON.");
+    try{
+      parsed=JSON.parse(candidate.slice(start,end+1));
+    }catch(error){
+      throw new Error(`AI returned invalid JSON: ${error.message}`);
+    }
+  }
   if(!parsed||typeof parsed!=="object"||Array.isArray(parsed)){
     throw new Error("AI response must be a JSON object.");
   }
-
   for(const field of ["title","content_html"]){
     if(typeof parsed[field]!=="string"||!parsed[field].trim()){
       throw new Error(`AI JSON is missing a valid "${field}" field.`);
     }
   }
-
   parsed.subtitle=typeof parsed.subtitle==="string"?parsed.subtitle:"";
   parsed.summary=typeof parsed.summary==="string"?parsed.summary:"";
-
   return parsed;
 }
 export function renderBlocks(blocks,sources){
