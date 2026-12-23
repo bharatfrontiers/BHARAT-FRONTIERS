@@ -1,5 +1,25 @@
 import { json } from "./_utils.js";
 
+const EDITORIAL_TITLE_OVERRIDES = {
+  "the-enduring-challenges-of-business-and-industry-24c0e0f9": "The Enduring Challenges of Business and Industry",
+  "the-enduring-challenges-of-policy-making-5a3087dc": "Policy Design in India: From Ambitious Goals to Effective Implementation",
+  "the-enduring-challenges-of-the-world-a-research-informed-perspective-276e127c": "Global Challenges: Climate, Technology and Economic Resilience",
+  "the-enduring-challenges-in-health-and-biomedical-research-c5591cec": "Health Research: Turning Scientific Discovery into Better Care",
+  "the-enduring-challenges-of-society-b4aef5cb": "Society in Transition: Education, Work and Inclusive Development"
+};
+
+function applyEditorialCorrections(article){
+  if(!article) return article;
+  const title=EDITORIAL_TITLE_OVERRIDES[article.slug];
+  return {
+    ...article,
+    ...(title ? {title} : {}),
+    ...(typeof article.subtitle === "string"
+      ? {subtitle: article.subtitle.replace(/^\\s*,\\s*/, "").trim()}
+      : {})
+  };
+}
+
 export async function onRequestGet(context){
   if(!context.env.DB) return json({error:"D1 binding DB is not configured"},503);
   const u=new URL(context.request.url);
@@ -25,7 +45,7 @@ export async function onRequestGet(context){
 
     let moreInfo=[];
     try{moreInfo=JSON.parse(article.more_info_json||"[]")}catch{}
-    return json({article:{...article,more_info:moreInfo,sources:src.results||[]},related:related.results||[]});
+    return json({article:{...applyEditorialCorrections(article),more_info:moreInfo,sources:src.results||[]},related:(related.results||[]).map(applyEditorialCorrections)});
   }
 
   const rows=await context.env.DB.prepare(
@@ -37,5 +57,5 @@ export async function onRequestGet(context){
      ORDER BY a.published_at DESC LIMIT 100`
   ).all();
 
-  return json({articles:rows.results||[]});
+  return json({articles:(rows.results||[]).map(applyEditorialCorrections)});
 }
