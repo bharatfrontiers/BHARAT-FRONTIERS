@@ -1030,35 +1030,43 @@
 
 <script src="./script.js"></script>
 
+<script src="./date-utils.js"></script>
 <script>
-/* Daily content is surfaced without rewriting unrelated homepage story links. */
+/* Daily content uses the live published records in D1. */
 (async()=>{
+ const panel=document.getElementById('dailyContentMeta');
  try{
-  const data=await fetch('./Data/articles.json').then(r=>r.json());
-  const articles=data.filter(a=>a.status==='published'&&(a.source_gate==='verified'||a.source_gate==='publisher_eligible'||(Array.isArray(a.sources)&&a.sources.length)));
-  articles.sort((a,b)=>String(b.published_at||b.date||'').localeCompare(String(a.published_at||a.date||'')));
+  const response=await fetch('./api/articles');
+  if(!response.ok) throw new Error('Published articles API unavailable');
+  const data=await response.json();
+  const articles=Array.isArray(data.articles)?data.articles:[];
+  articles.sort((a,b)=>(BFDate.parse(b.published_at)?.getTime()||0)-(BFDate.parse(a.published_at)?.getTime()||0));
   const a=articles[0];
   if(a){
    const url='./Articles/article.html?slug='+encodeURIComponent(a.slug);
    const title=document.getElementById('dailyContentTitle');
    const summary=document.getElementById('dailyContentSummary');
    const link=document.getElementById('dailyContentLink');
-   const meta=document.getElementById('dailyContentMeta');
    if(title){title.textContent=a.title;title.href=url;}
    if(summary)summary.textContent=a.summary||'';
    if(link)link.href=url;
-   if(meta)meta.textContent='Published '+new Date((a.published_at||a.date)+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'})+' · '+String(a.section||'Science').toUpperCase();
-  }
-  const now=new Date();
-  const date=document.getElementById('publicationDate');
-  if(date)date.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(now);
-  const editionDate=document.getElementById('currentEditionDate');
-  if(editionDate)editionDate.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',month:'long',year:'numeric'}).format(now).toUpperCase()+' · CURRENT PUBLICATION';
-  const year=document.getElementById('currentYear');
-  if(year)year.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',year:'numeric'}).format(now);
- }catch(e){console.warn('Daily content panel could not load',e)}
-})();
-</script>
+   if(panel){
+    const date=BFDate.format(a.published_at);
+    panel.textContent=(date?'Published '+date+' · ':'')+String(a.section||'Science').toUpperCase();
+   }
+  }else if(panel){panel.textContent='';}
+ }catch(e){
+  if(panel)panel.textContent='';
+  console.warn('Live daily content unavailable; no stale date was substituted.',e);
+ }
+ const now=new Date();
+ const date=document.getElementById('publicationDate');
+ if(date)date.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(now);
+ const editionDate=document.getElementById('currentEditionDate');
+ if(editionDate)editionDate.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',month:'long',year:'numeric'}).format(now).toUpperCase()+' · CURRENT PUBLICATION';
+ const year=document.getElementById('currentYear');
+ if(year)year.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',year:'numeric'}).format(now);
+})();</script>
 
 </body>
 </html>

@@ -18,6 +18,12 @@ const CATEGORIES = [
 
 const uid = () => crypto.randomUUID();
 const nowIso = () => new Date().toISOString();
+const currentIstMonth = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit"
+  }).formatToParts(date);
+  return `${parts.find(part => part.type === "year")?.value}-${parts.find(part => part.type === "month")?.value}`;
+};
 
 function hostOf(value) {
   try { return new URL(value).hostname.toLowerCase().replace(/^www\./, ""); }
@@ -238,7 +244,7 @@ async function runDiscovery(env, scheduledTime) {
 
     if (summary.articles_published > 0) {
       const issueUpdate = await sitePost(env, "/api/automation-monthly-issue", {
-        month: new Date().toISOString().slice(0, 7)
+        month: currentIstMonth()
       });
       if (issueUpdate.ok && issueUpdate.data.ok) {
         summary.monthly_issue_updated = !issueUpdate.data.skipped;

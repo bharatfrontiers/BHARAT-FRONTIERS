@@ -18,19 +18,9 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: |
+          node --check date-utils.js
           node --check automation-worker/src/index.js
-          node --check functions/api/automation-reports.js
-          node --check functions/api/_source-fetch.js
-          node --check functions/api/discover-sources.js
-          node --check functions/api/discover-research.js
-          node --check functions/api/generate-article.js
-          node --check functions/api/publish-article.js
-          node --check functions/api/automation-monthly-issue.js
-          node --check functions/api/articles.js
-          node --check functions/api/issues.js
-          node --check functions/api/admin-article.js
-          node --check functions/api/admin-articles.js
-          node --check functions/api/article-audit.js
+          find functions/api -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Validate Production Worker configuration
         run: |
           python - <<'PY'

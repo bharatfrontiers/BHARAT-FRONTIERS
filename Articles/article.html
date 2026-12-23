@@ -61,6 +61,7 @@
 <a href="../">Home</a><a href="./category.html?category=Science">Science</a><a href="./category.html?category=Technology">Technology</a><a href="./category.html?category=Policy">Policy</a><a href="./category.html?category=Business">Business</a><a href="./category.html?category=Research">Research</a><a href="./category.html?category=Analysis">Analysis</a><a href="./category.html?category=Innovation">Innovation</a><a href="./category.html?category=Culture">Culture</a><a href="../Digital-Edition/">Digital Edition</a>
 </div></nav>
 <main class="article-shell" id="article">Loading article…</main>
+<script src="../date-utils.js"></script>
 <script>
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const safeUrl=u=>{try{const x=new URL(u,location.href);return ['http:','https:'].includes(x.protocol)?x.href:'#'}catch{return '#'}};
@@ -74,7 +75,7 @@ async function load(){
  try{const r=await fetch('../api/articles?slug='+encodeURIComponent(slug));if(r.ok)payload=await r.json()}catch{}
  if(!payload?.article){
    const a=await fallbackData();
-   if(!a || a.status!=='published' || !Array.isArray(a.sources)||!a.sources.length){
+   if(!a || a.status!=='published' || !(a.source_gate==='editorial_opinion' || (Array.isArray(a.sources)&&a.sources.length))){
      document.getElementById('article').innerHTML='<h1>Article unavailable</h1><p>This story has not passed the publication source-verification gate.</p>';
      return;
    }
@@ -88,11 +89,11 @@ async function load(){
  const image=a.image?String(a.image):'';
  document.getElementById('article').innerHTML=`
    <header class="article-header">
-    <div class="article-eyebrow">${esc(a.section||'')} · ${esc(a.type||'')}</div>
+    <div class="article-eyebrow">${esc(a.section||'')} · ${esc(a.type||'')} ${a.source_gate==='editorial_opinion'?'· ORIGINAL PERSPECTIVE':''}</div>
     <h1>${esc(a.title)}</h1>
     ${a.subtitle?`<p class="article-dek">${esc(a.subtitle)}</p>`:''}
     <p class="article-dek">${esc(a.summary||'')}</p>
-    <div class="article-meta">${esc(a.author||'BHARAT FRONTIERS Editorial Desk')} · ${esc(a.published_at||a.date ? new Date((a.published_at||a.date)+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'}) : '')}</div>
+    <div class="article-meta">${esc(a.author||'BHARAT FRONTIERS Editorial Desk')}${BFDate.format(a.published_at||a.date)?' · '+esc(BFDate.format(a.published_at||a.date)):''}</div>
     <div class="print-actions"><button onclick="window.print()">Print / Save as PDF</button></div>
    </header>
    ${image?`<figure class="article-hero"><img src="${safeUrl(image)}" alt="${esc(a.title)}"></figure>`:''}
@@ -104,10 +105,10 @@ async function load(){
            <span class="source-type">${esc(s.source_type || 'publisher source')}</span> —
            <a href="${safeUrl(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || s.url)}</a>
            ${s.publisher ? ` — ${esc(s.publisher)}` : ''}
-           ${s.published_at ? ` <span class="source-date">(Published: ${esc(new Date(s.published_at).toLocaleDateString())})</span>` : ''}
+           ${BFDate.format(s.published_at) ? ` <span class="source-date">(Published: ${esc(BFDate.format(s.published_at))})</span>` : ''}
          </li>
        `).join('')}</ol>`
-       : '<p>No source records are attached to this article. This item requires editorial source review.</p>'}
+       : (a.source_gate==='editorial_opinion' ? '<p>This is an original perspective presenting author analysis and opinion, not independently verified news reporting.</p>' : '<p>No source records are attached to this article. This item requires editorial source review.</p>')}
    </section>
    ${moreInfo.length?`<section class="more-info-box"><h2>For More Info</h2><p>For more information about the topics discussed in this article, please visit these reputed resources:</p><ul>${moreInfo.map(x=>`<li>For more info about <strong>${esc(x.about||x.title||'this topic')}</strong>, <a href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer">please click here</a>.</li>`).join('')}</ul></section>`:''}
    ${payload.related?.length?`<section class="related"><h2>Related Stories</h2><div class="related-grid">${payload.related.map(r=>`<article class="related-card"><div class="meta">${esc(r.section||'')}</div><h3><a href="article.html?slug=${encodeURIComponent(r.slug)}">${esc(r.title)}</a></h3><p>${esc(r.summary||'')}</p><a class="read" href="article.html?slug=${encodeURIComponent(r.slug)}">Read article →</a></article>`).join('')}</div></section>`:''}
@@ -139,7 +140,7 @@ async function loadComments(slug){
     const d=await r.json();
     if(!r.ok) throw new Error(d.error||'Comments unavailable');
     const comments=d.comments||[];
-    list.innerHTML=comments.length?comments.map(c=>`<article class="comment-item"><div class="comment-meta"><strong>${esc(c.name)}</strong> · ${esc(c.kind==='query'?'Query':'Comment')} · ${esc(new Date(c.created_at).toLocaleDateString())}</div><p>${esc(c.body)}</p></article>`).join(''):'<p class="comment-empty">No published comments yet. Be the first to start the discussion.</p>';
+    list.innerHTML=comments.length?comments.map(c=>`<article class="comment-item"><div class="comment-meta"><strong>${esc(c.name)}</strong> · ${esc(c.kind==='query'?'Query':'Comment')} · ${esc(BFDate.format(c.created_at))}</div><p>${esc(c.body)}</p></article>`).join(''):'<p class="comment-empty">No published comments yet. Be the first to start the discussion.</p>';
   }catch(e){list.innerHTML='<p class="comment-empty">No published comments yet. Comments and queries are reviewed before publication.</p>'}
 }
 

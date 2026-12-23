@@ -111,10 +111,11 @@
 
   <section class="section-note">
     <h2>About this section</h2>
-    <p id="section-note-text">BHARAT FRONTIERS presents source-backed knowledge stories and analysis. Each published story is required to pass the publication source-verification gate.</p>
+    <p id="section-note-text">BHARAT FRONTIERS distinguishes source-verified reporting from clearly labelled original perspectives and analysis.</p>
   </section>
 </main>
 
+<script src="../date-utils.js"></script>
 <script>
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const safeUrl=u=>{try{const x=new URL(u,location.href);return ['http:','https:'].includes(x.protocol)?x.href:'#'}catch{return '#'}};
@@ -140,33 +141,34 @@ const descriptions={
   Culture:'Ideas, society, knowledge and cultural developments viewed through a broader public-interest lens.'
 };
 function sourceCount(a){return Array.isArray(a.sources)?a.sources.filter(s=>s.verified!==0).length:Number(a.source_count||0)}
-function publishedDate(a){const d=a.published_at||a.date; if(!d)return ''; try{return new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}catch{return d}}
+function publishedDate(a){return BFDate.format(a.published_at||a.date)}
 async function load(){
   const c=new URLSearchParams(location.search).get('category')||'';
   let liveArticles=[],localArticles=[];
   try{const r=await fetch('../api/articles?status=published');if(r.ok){const j=await r.json();liveArticles=j.articles||[];}}catch{}
   try{localArticles=await fetch('../Data/articles.json').then(r=>r.json());}catch{}
   const bySlug=new Map();
-  [...liveArticles,...localArticles].forEach(a=>{if(a&&a.slug&&a.status==='published'&&(a.source_gate==='verified'||a.source_gate==='publisher_eligible'||sourceCount(a)>0))bySlug.set(a.slug,{...(bySlug.get(a.slug)||{}),...a});});
+  [...localArticles,...liveArticles].forEach(a=>{if(a&&a.slug&&a.status==='published'&&(a.source_gate==='verified'||a.source_gate==='publisher_eligible'||a.source_gate==='editorial_opinion'||sourceCount(a)>0))bySlug.set(a.slug,{...(bySlug.get(a.slug)||{}),...a});});
   articles=[...bySlug.values()];
   const keys=aliases[c]||[];
   const filtered=c?articles.filter(a=>keys.includes(String(a.section||'').toLowerCase())):articles;
-  const verified=filtered.filter(a=>a.source_gate==='verified'||sourceCount(a)>0);
-  verified.sort((a,b)=>new Date(b.published_at||b.date||0)-new Date(a.published_at||a.date||0));
+  const visibleStories=filtered.filter(a=>a.source_gate==='verified'||a.source_gate==='publisher_eligible'||a.source_gate==='editorial_opinion'||sourceCount(a)>0);
+  visibleStories.sort((a,b)=>(BFDate.parse(b.published_at||b.date)?.getTime()||0)-(BFDate.parse(a.published_at||a.date)?.getTime()||0));
 
   document.title=(c||'Latest')+' — BHARAT FRONTIERS';
   document.getElementById('title').textContent=c||'Latest Knowledge';
   document.getElementById('intro').textContent=descriptions[c]||'Current source-backed knowledge stories from BHARAT FRONTIERS, organised for clear reading and deeper exploration.';
 
-  const totalSources=verified.reduce((n,a)=>n+sourceCount(a),0);
-  document.getElementById('stats').innerHTML=`<span><strong>${verified.length}</strong> published stories</span><span><strong>${totalSources}</strong> verified source records</span><span><strong>1</strong> current monthly edition</span>`;
+  const totalSources=visibleStories.reduce((n,a)=>n+sourceCount(a),0);
+  const opinionCount=visibleStories.filter(a=>a.source_gate==='editorial_opinion').length;
+  document.getElementById('stats').innerHTML=`<span><strong>${visibleStories.length}</strong> published stories</span><span><strong>${totalSources}</strong> verified source records</span><span><strong>${opinionCount}</strong> original perspectives</span>`;
 
-  if(!verified.length){
+  if(!visibleStories.length){
     document.getElementById('lead').innerHTML='<div class="empty-state">No source-verified stories are currently assigned to this section.</div>';
     return;
   }
 
-  const lead=verified[0];
+  const lead=visibleStories[0];
   const leadImage=lead.image?`<figure class="section-lead-image"><img src="${safeUrl(lead.image)}" alt="${esc(lead.title)}"></figure>`:`<div class="section-no-image"><span>Source-backed editorial story</span></div>`;
   document.getElementById('lead').innerHTML=`
     <article class="section-lead ${lead.image?'has-image':''}">
@@ -174,13 +176,13 @@ async function load(){
         <div class="section-meta">${esc(lead.section||c||'Knowledge')} · ${esc(lead.type||'Article')}</div>
         <h2><a href="article.html?slug=${encodeURIComponent(lead.slug)}">${esc(lead.title)}</a></h2>
         <p class="section-lead-summary">${esc(lead.summary||'')}</p>
-        <div class="section-lead-content">Published ${esc(publishedDate(lead))} · ${sourceCount(lead)} verified source${sourceCount(lead)===1?'':'s'}.</div>
+        <div class="section-lead-content">Published ${esc(publishedDate(lead))} · ${lead.source_gate==='editorial_opinion'?'Original perspective · Author analysis':'Source-backed reporting · '+sourceCount(lead)+' verified source'+(sourceCount(lead)===1?'':'s')}.</div>
         <a class="read-link" href="article.html?slug=${encodeURIComponent(lead.slug)}">Read the full story →</a>
       </div>
       ${leadImage}
     </article>`;
 
-  const rest=verified.slice(1);
+  const rest=visibleStories.slice(1);
   if(rest.length){
     document.getElementById('stories-section').hidden=false;
     document.getElementById('stories').innerHTML=rest.map((a,i)=>`
@@ -192,13 +194,13 @@ async function load(){
           <p>${esc(a.summary||'')}</p>
           <a class="read-link" href="article.html?slug=${encodeURIComponent(a.slug)}">Open full article →</a>
         </div>
-        <div class="story-side"><strong>${sourceCount(a)} verified source${sourceCount(a)===1?'':'s'}</strong>${esc(publishedDate(a))}</div>
+        <div class="story-side"><strong>${a.source_gate==='editorial_opinion'?'Original perspective':sourceCount(a)+' verified source'+(sourceCount(a)===1?'':'s')}</strong>${esc(publishedDate(a))}</div>
       </article>`).join('');
   }
 
   document.getElementById('section-note-text').textContent=c
-    ? `${c} stories are selected from the current BHARAT FRONTIERS publication set. Published stories are presented only after the available source-verification requirements are satisfied.`
-    : 'BHARAT FRONTIERS presents source-backed knowledge stories and analysis. Published stories are presented only after the available source-verification requirements are satisfied.';
+    ? `${c} stories are selected from the current BHARAT FRONTIERS publication set. Source-verified reporting and original perspectives are identified separately.`
+    : 'BHARAT FRONTIERS distinguishes source-verified reporting from original perspectives. Opinion articles are not presented as independently verified news.';
 }
 load();
 </script>

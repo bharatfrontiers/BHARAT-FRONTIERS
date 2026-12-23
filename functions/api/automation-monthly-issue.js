@@ -6,8 +6,13 @@ export async function onRequestPost(context) {
   if (!context.env.DB) return json({ error: "D1 binding DB is not configured" }, 503);
 
   const body = await readJson(context.request);
-  const month = String(body.month || new Date().toISOString().slice(0, 7));
-  if (!/^\d{4}-\d{2}$/.test(month)) {
+  const nowDate = new Date();
+  const monthParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit"
+  }).formatToParts(nowDate);
+  const currentIstMonth = `${monthParts.find(p => p.type === "year")?.value}-${monthParts.find(p => p.type === "month")?.value}`;
+  const month = String(body.month || currentIstMonth);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
     return json({ error: "month must use YYYY-MM format" }, 400);
   }
 
@@ -16,7 +21,7 @@ export async function onRequestPost(context) {
             COUNT(s.id) AS source_count
      FROM articles a
      LEFT JOIN sources s ON s.article_id=a.id
-     WHERE a.status='published' AND a.source_gate IN ('verified','publisher_eligible')
+     WHERE a.status='published' AND a.source_gate IN ('verified','publisher_eligible','editorial_opinion')
        AND substr(a.published_at,1,7)=?
      GROUP BY a.id
      ORDER BY a.published_at DESC,a.created_at DESC`
@@ -34,7 +39,7 @@ export async function onRequestPost(context) {
 
   const now = new Date().toISOString();
   const issueId = month;
-  const monthLabel = new Date(month + "-01T00:00:00Z").toLocaleDateString("en-IN", {
+  const monthLabel = new Date(month + "-01T12:00:00Z").toLocaleDateString("en-IN", {
     month: "long",
     year: "numeric",
     timeZone: "UTC"
@@ -44,7 +49,7 @@ export async function onRequestPost(context) {
   const issueGate = articles.some(article => article.source_gate === "publisher_eligible") ? "publisher_eligible" : "verified";
   const contentHtml = [
     "<h2>Monthly editorial overview</h2>",
-    "<p>This issue compiles articles published during " + htmlEscape(monthLabel) + (issueGate === "publisher_eligible" ? ". Publisher-eligible stories have not undergone independent claim-level fact verification and require editorial review." : ". Articles in this issue passed the existing source-verification workflow.") + "</p>",
+    "<p>This issue compiles articles published during " + htmlEscape(monthLabel) + ". Each story is labelled according to its publication basis: source-backed reporting or original author perspective.</p>",
     "<h2>Stories in this issue</h2>",
     ...articles.map(article =>
       "<article><h3>" + htmlEscape(article.title) + "</h3>" +
