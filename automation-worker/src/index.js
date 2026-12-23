@@ -99,6 +99,8 @@ async function runDiscovery(env, scheduledTime) {
     articles_published: 0,
     monthly_issue_updated: false,
     blocked_or_failed: [],
+    fallback_editorials_attempted: 0,
+    fallback_editorials_published: 0,
     published: []
   };
 
@@ -135,8 +137,8 @@ async function runDiscovery(env, scheduledTime) {
       });
     }
 
-    // Process one evidence-backed article per eligible category (up to 15 per
-    // run), rather than selecting only one winner for the entire publication.
+    // Process evidence-backed candidates first, preserving one article per eligible category.
+    const publishedCategories = new Set();
     candidates.sort((a, b) => b.host_count - a.host_count);
     for (const candidate of candidates) {
       const freshSources = await filterNewSources(db, candidate.sources);
@@ -173,6 +175,7 @@ async function runDiscovery(env, scheduledTime) {
           title: article.title,
           category: candidate.category.slug
         });
+        publishedCategories.add(candidate.category.slug);
       } else {
         summary.blocked_or_failed.push({
           category: candidate.category.slug,
@@ -183,70 +186,53 @@ async function runDiscovery(env, scheduledTime) {
       }
     }
 
-    // Use open-access research as an editorial fallback only when the news
-    // pipeline produced no publication. Never fabricate a breaking-news item.
-    if (summary.articles_published === 0) {
-      summary.research_fallback_attempted = true;
-      const fallbackCategory = CATEGORIES.find(category =>
-        ["health", "science", "research"].includes(category.slug)
-      ) || CATEGORIES[0];
-      const research = await sitePost(env, "/api/discover-research", {
-        topic: fallbackCategory.name
+    // Ensure category coverage: when discovery yields no publishable item,
+    // create a clearly labelled source-free opinion editorial, not fabricated news.
+    for (const category of CATEGORIES) {
+      if (publishedCategories.has(category.slug)) continue;
+      const recent = await db.prepare(
+        "SELECT id FROM articles WHERE section=? AND status='published' AND published_at >= datetime('now','-24 hours') LIMIT 1"
+      ).bind(category.slug).first();
+      if (recent) continue;
+
+      summary.fallback_editorials_attempted++;
+      const generated = await sitePost(env, "/api/generate-article", {
+        topic: `${category.name}: a research-informed perspective on enduring challenges and future directions`,
+        section: category.slug,
+        type: "opinion",
+        editorial_mode: "original_perspective",
+        sources: []
       });
-      if (!research.ok || !Array.isArray(research.data.sources)) {
+      if (!generated.ok || !generated.data.article?.id) {
         summary.blocked_or_failed.push({
-          category: fallbackCategory.slug,
-          stage: "research-fallback-discovery",
-          reason: research.data.error || research.data.message || `HTTP ${research.status}`
+          category: category.slug,
+          stage: "original-editorial-generation",
+          reason: generated.data.error || `HTTP ${generated.status}`,
+          details: generated.data.diagnostic || null
+        });
+        continue;
+      }
+
+      summary.articles_generated++;
+      const article = generated.data.article;
+      const published = await sitePost(env, "/api/publish-article", { id: article.id });
+      if (published.ok && published.data.status === "published") {
+        summary.articles_published++;
+        summary.fallback_editorials_published++;
+        summary.published.push({
+          id: article.id,
+          slug: article.slug,
+          title: article.title,
+          category: category.slug,
+          editorial_mode: "original_perspective"
         });
       } else {
-        summary.research_sources_found = research.data.sources.length;
-        const unusedResearch = await filterNewSources(db, research.data.sources);
-        if (!unusedResearch.length) {
-          summary.blocked_or_failed.push({
-            category: fallbackCategory.slug,
-            stage: "research-fallback-selection",
-            reason: "No new open-access research full-text sources were available."
-          });
-        } else {
-          const generated = await sitePost(env, "/api/generate-article", {
-            topic: `${fallbackCategory.name}: evidence and emerging research`,
-            section: fallbackCategory.slug,
-            type: "feature",
-            editorial_mode: "original_scientific_story",
-            sources: unusedResearch.slice(0, 6).map(source => ({ url: source.url }))
-          });
-          if (!generated.ok || !generated.data.article?.id) {
-            summary.blocked_or_failed.push({
-              category: fallbackCategory.slug,
-              stage: "research-editorial-generation",
-              reason: generated.data.error || `HTTP ${generated.status}`,
-              details: generated.data.diagnostic || null
-            });
-          } else {
-            summary.research_fallback_used = true;
-            summary.articles_generated++;
-            const article = generated.data.article;
-            const published = await sitePost(env, "/api/publish-article", { id: article.id });
-            if (published.ok && published.data.status === "published") {
-              summary.articles_published++;
-              summary.published.push({
-                id: article.id,
-                slug: article.slug,
-                title: article.title,
-                category: fallbackCategory.slug,
-                editorial_mode: "original_scientific_story"
-              });
-            } else {
-              summary.blocked_or_failed.push({
-                category: fallbackCategory.slug,
-                article_id: article.id,
-                stage: "research-editorial-publication",
-                reason: published.data.error || `HTTP ${published.status}`
-              });
-            }
-          }
-        }
+        summary.blocked_or_failed.push({
+          category: category.slug,
+          article_id: article.id,
+          stage: "original-editorial-publication",
+          reason: published.data.error || `HTTP ${published.status}`
+        });
       }
     }
 
