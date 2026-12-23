@@ -37,6 +37,13 @@
 .articles-results{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 12px;border-bottom:1px solid #deded9;margin-bottom:19px}
 .articles-results h2{font:700 18px Georgia,serif;margin:0;color:#252525}
 .articles-count{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#858585}
+.site-search-pages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.site-search-page{display:block;padding:17px 18px;background:#f7f7f3;border:1px solid #e1e1da;border-left:3px solid #c36a29;color:#26333a;text-decoration:none;transition:background .18s ease,transform .18s ease}
+.site-search-page:hover{background:#fff8f1;transform:translateY(-2px)}
+.site-search-page small{display:block;color:#a6531c;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:7px}
+.site-search-page strong{display:block;font:700 19px/1.15 Georgia,serif;margin-bottom:7px}
+.site-search-page span{display:block;color:#686868;font:12px/1.5 Arial,sans-serif}
+.search-help{grid-column:1/-1;padding:22px;background:#f5f5f2;color:#626262;font-size:13px;line-height:1.6}
 .articles-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 22px}
 .article-card{min-width:0;overflow:hidden;background:#fff;border:1px solid #e4e4df;border-radius:4px;box-shadow:0 3px 12px rgba(24,35,40,.035);transition:transform .22s ease,box-shadow .22s ease}
 .article-card:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(20,30,35,.11)}
@@ -53,8 +60,8 @@
 .article-card-footer a{color:#1c303b;font-weight:800;white-space:nowrap;font-size:11px}
 .article-card-footer a:hover{color:#b85b16}
 .article-empty{grid-column:1/-1;padding:48px 20px;text-align:center;background:#f5f5f2;border:1px dashed #d4d4ce;color:#666}
-@media(max-width:900px){.articles-intro{grid-template-columns:1fr;gap:24px;padding:38px 34px}.articles-aside{justify-self:start;max-width:520px}.articles-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.articles-page{padding:24px 15px 54px}.articles-intro{padding:31px 23px;min-height:0;margin-bottom:25px}.articles-title{font-size:48px}.articles-deck{font-size:16px}.articles-aside{padding:18px}.articles-grid{grid-template-columns:1fr;gap:17px}.articles-tools{grid-template-columns:1fr}.articles-library-heading{align-items:start;flex-direction:column;gap:7px}.article-card-body{padding:17px}.article-card h3{font-size:23px}.articles-intro:before{right:-160px}.articles-intro:after{right:-75px}}
+@media(max-width:900px){.site-search-pages{grid-template-columns:repeat(2,minmax(0,1fr))}.articles-intro{grid-template-columns:1fr;gap:24px;padding:38px 34px}.articles-aside{justify-self:start;max-width:520px}.articles-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.site-search-pages{grid-template-columns:1fr}.articles-page{padding:24px 15px 54px}.articles-intro{padding:31px 23px;min-height:0;margin-bottom:25px}.articles-title{font-size:48px}.articles-deck{font-size:16px}.articles-aside{padding:18px}.articles-grid{grid-template-columns:1fr;gap:17px}.articles-tools{grid-template-columns:1fr}.articles-library-heading{align-items:start;flex-direction:column;gap:7px}.article-card-body{padding:17px}.article-card h3{font-size:23px}.articles-intro:before{right:-160px}.articles-intro:after{right:-75px}}
 @media(prefers-reduced-motion:reduce){.article-card,.article-card-image img,.articles-topics a{transition:none}}
 </style>
 </head>
@@ -71,32 +78,107 @@
 <section aria-label="Find articles">
 <div class="articles-library-heading"><div><div class="section-label">THE EDITORIAL COLLECTION</div><h2>Knowledge Library</h2></div><p>Search across article text, topics, authors and cited sources.</p></div>
 <div class="articles-tools"><input id="q" type="search" placeholder="Search titles, article text, topics, authors or sources…" aria-label="Search the full knowledge library"><select id="section" aria-label="Filter by section"><option value="">All sections</option></select></div>
-<div class="articles-results"><h2>Explore all articles</h2><span class="articles-count" id="count" aria-live="polite">Loading articles…</span></div>
+<div class="articles-results"><h2 id="resultsHeading">Explore all articles</h2><span class="articles-count" id="count" aria-live="polite">Loading website content…</span></div>
+<div id="pageResults" class="site-search-pages" hidden></div>
 <div id="grid" class="articles-grid" aria-live="polite"><div class="article-empty">Loading the knowledge library…</div></div>
 </section>
 </main>
 <script>
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const dateLabel=s=>{if(!s)return 'Date not listed';const d=new Date(s+'T00:00:00');return Number.isNaN(d.getTime())?'Date not listed':new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric'}).format(d)};
-let all=[];
-function imagePath(value){if(!value)return '';if(/^https:\/\//i.test(value)||value.startsWith('/'))return value;if(value.startsWith('../'))return value;return '../Images/Articles/'+value}
-function searchableText(a){
- const sourceText=(Array.isArray(a.sources)?a.sources:[]).flatMap(s=>typeof s==='string'?[s]:[s.title,s.publisher,s.source_type,s.url]);
- const moreInfoText=(Array.isArray(a.more_info)?a.more_info:[]).flatMap(s=>typeof s==='string'?[s]:[s.title,s.about,s.url]);
- const raw=[a.title,a.summary,a.section,a.type,a.author,a.slug,a.content,a.content_html,a.body,a.excerpt,...(Array.isArray(a.tags)?a.tags:[]),...sourceText,...moreInfoText].filter(Boolean).join(' ');
- return raw.replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&#39;|&apos;/gi,"'").normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+let all=[],sitePages=[];
+const stopWords=new Set(['a','an','and','are','as','at','be','by','for','from','how','i','in','is','it','of','on','or','the','to','was','what','when','where','which','who','why','with','about','into','your','our','their','this','that','can','could','should','would','do','does','did','me','my','we','you']);
+function normalise(s){return String(s??'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&#39;|&apos;/gi,"'").normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').replace(/\s+/g,' ').trim()}
+function termsFor(q){return [...new Set(normalise(q).split(' ').filter(t=>t.length>1&&!stopWords.has(t)))]}
+function articleFields(a){
+ const sources=(Array.isArray(a.sources)?a.sources:[]).flatMap(s=>typeof s==='string'?[s]:[s.title,s.publisher,s.source_type,s.url]);
+ const more=(Array.isArray(a.more_info)?a.more_info:[]).flatMap(s=>typeof s==='string'?[s]:[s.title,s.about,s.url]);
+ return {title:normalise(a.title),summary:normalise(a.summary),tags:normalise((a.tags||[]).join(' ')),meta:normalise([a.section,a.type,a.author,a.slug].join(' ')),body:normalise([a.content,a.content_html,a.body,a.excerpt,...sources,...more].join(' '))};
 }
+function scoreFields(fields,terms,phrase){
+ let score=0,matched=0;
+ for(const t of terms){
+  let hit=false;
+  if(fields.title.includes(t)){score+=12;hit=true}
+  if(fields.summary.includes(t)){score+=6;hit=true}
+  if(fields.tags.includes(t)){score+=5;hit=true}
+  if(fields.meta.includes(t)){score+=4;hit=true}
+  if(fields.body.includes(t)){score+=2;hit=true}
+  if(hit)matched++;
+ }
+ if(phrase&&Object.values(fields).some(v=>v.includes(phrase)))score+=10;
+ return {score,matched,coverage:terms.length?matched/terms.length:0};
+}
+function makeSnippet(a,terms){
+ const text=String(a.summary||a.content_html||a.content||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/\s+/g,' ').trim();
+ if(!text)return 'Open this result to explore the published material.';
+ const n=normalise(text);let at=-1;
+ for(const t of terms){const i=n.indexOf(t);if(i>=0&&(at<0||i<at))at=i}
+ if(at<0)return text.slice(0,190)+(text.length>190?'…':'');
+ const start=Math.max(0,at-65),end=Math.min(text.length,start+205);
+ return (start?'…':'')+text.slice(start,end)+(end<text.length?'…':'');
+}
+function imagePath(value){if(!value)return '';if(/^https:\/\//i.test(value)||value.startsWith('/'))return value;if(value.startsWith('../'))return value;return '../Images/Articles/'+value}
 function render(){
- const q=document.getElementById('q').value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),terms=q.split(/\s+/).filter(Boolean),sec=document.getElementById('section').value;
- const items=all.filter(a=>(!terms.length||terms.every(term=>searchableText(a).includes(term)))&&(!sec||String(a.section||'').toLowerCase()===sec));
- document.getElementById('count').textContent=items.length+' '+(items.length===1?'article':'articles');
- document.getElementById('grid').innerHTML=items.map(a=>{
-  const href='article.html?slug='+encodeURIComponent(a.slug||'');
-  const img=imagePath(a.image);
-  const category=String(a.section||'General').replace(/-/g,' ');
-  const sourceCount=Array.isArray(a.sources)?a.sources.length:0;
-  return '<article class="article-card"><a class="article-card-image'+(img?'':' image-missing')+'" href="'+href+'" aria-label="Read '+esc(a.title)+'">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy" onerror="this.remove();this.parentElement.classList.add(\'image-missing\')">':'')+'</a><div class="article-card-body"><div class="article-card-meta"><span>'+esc(category)+'</span><span>•</span><span>'+esc(a.type||'Article')+'</span></div><h3><a href="'+href+'">'+esc(a.title)+'</a></h3><p class="article-card-summary">'+esc(a.summary||'Explore this article from BHARAT FRONTIERS.')+'</p><div class="article-card-footer"><span>'+esc(dateLabel(a.published_at||a.date))+(sourceCount?' · '+sourceCount+' sources':'')+'</span><a href="'+href+'">Read article →</a></div></div></article>';
- }).join('')||'<div class="article-empty">No articles match that search. Try another keyword or section.</div>';
+ const query=document.getElementById('q').value.trim(),terms=termsFor(query),phrase=normalise(query);
+ const sec=document.getElementById('section').value;
+ const pageBox=document.getElementById('pageResults'),grid=document.getElementById('grid');
+ if(!query&&!sec){
+  document.getElementById('resultsHeading').textContent='Explore all articles';
+  document.getElementById('count').textContent=all.length+' articles · '+sitePages.length+' website pages';
+  pageBox.hidden=true;pageBox.innerHTML='';
+  renderArticles(all.map(a=>({a,score:0})),terms);return;
+ }
+ const ranked=all.map(a=>({a,...scoreFields(articleFields(a),terms,phrase)}))
+  .filter(x=>(!terms.length||x.matched>0)&&(!sec||String(x.a.section||'').toLowerCase()===sec))
+  .sort((a,b)=>b.score-a.score||b.coverage-a.coverage);
+ const pages=sitePages.map(p=>({p,...scoreFields({title:normalise(p.title),summary:normalise(p.summary),tags:'',meta:normalise(p.path),body:normalise(p.text)},terms,phrase)}))
+  .filter(x=>terms.length&&x.matched>0)
+  .sort((a,b)=>b.score-a.score||b.coverage-a.coverage);
+ document.getElementById('resultsHeading').textContent='Search results';
+ document.getElementById('count').textContent=ranked.length+' articles · '+pages.length+' website pages';
+ pageBox.hidden=false;
+ pageBox.innerHTML=pages.length?pages.slice(0,12).map(({p})=>'<a class="site-search-page" href="'+esc(p.url)+'"><small>Website page · '+esc(p.type)+'</small><strong>'+esc(p.title)+'</strong><span>'+esc(p.summary||p.text.slice(0,170))+'</span></a>').join(''):'';
+ renderArticles(ranked,terms);
+ if(!ranked.length&&!pages.length){
+  grid.innerHTML='<div class="article-empty">No close match was found in the currently indexed website content. Try a shorter topic, a key phrase, or browse the topic links above. Search covers published articles and available website pages; it does not search the wider internet.</div>';
+ }
+}
+function renderArticles(items,terms){
+ const grid=document.getElementById('grid');
+ grid.innerHTML=items.slice(0,60).map(({a})=>{
+  const href='article.html?slug='+encodeURIComponent(a.slug||''),img=imagePath(a.image),category=String(a.section||'General').replace(/-/g,' '),sourceCount=Array.isArray(a.sources)?a.sources.length:0;
+  return '<article class="article-card"><a class="article-card-image'+(img?'':' image-missing')+'" href="'+href+'" aria-label="Read '+esc(a.title)+'">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy" onerror="this.remove();this.parentElement.classList.add(\'image-missing\')">':'')+'</a><div class="article-card-body"><div class="article-card-meta"><span>'+esc(category)+'</span><span>•</span><span>'+esc(a.type||'Article')+'</span></div><h3><a href="'+href+'">'+esc(a.title)+'</a></h3><p class="article-card-summary">'+esc(makeSnippet(a,terms)||a.summary||'Explore this article from BHARAT FRONTIERS.')+'</p><div class="article-card-footer"><span>'+esc(dateLabel(a.published_at||a.date))+(sourceCount?' · '+sourceCount+' sources':'')+'</span><a href="'+href+'">Read article →</a></div></div></article>';
+ }).join('')||'<div class="article-empty">No matching articles. Website page matches, if any, are shown above.</div>';
+}
+async function loadSitePages(){
+ const pages=[
+  {url:'../index.html',title:'BHARAT FRONTIERS — Home',type:'Home',summary:'Homepage, latest stories, research features, science, technology, policy, business, innovation and culture.'},
+  {url:'../Pages/about.html',title:'About BHARAT FRONTIERS',type:'About',summary:'Our purpose, editorial mission, coverage areas, editorial approach and readership.'},
+  {url:'../Pages/authors.html',title:'Authors & Contributors',type:'Contributors',summary:'Contributor roles, authorship, guest contributions, editorial support and attribution principles.'},
+  {url:'../Pages/contact.html',title:'Contact the Editorial Office',type:'Contact',summary:'Editorial correspondence, publication enquiries, collaboration and contact information.'},
+  {url:'../Digital-Edition/index.html',title:'Digital Edition and E-Paper Archive',type:'Digital Edition',summary:'Monthly digital publication, newsletter, current e-paper and archive.'},
+  {url:'../Digital-Edition/edition.html',title:'Monthly E-Paper',type:'E-Paper',summary:'Monthly contents, published stories and sources in the digital edition.'}
+ ];
+ const loaded=await Promise.all(pages.map(async p=>{
+  try{
+   const r=await fetch(p.url,{cache:'no-cache'});if(!r.ok)throw Error();
+   const html=await r.text(),doc=new DOMParser().parseFromString(html,'text/html');
+   doc.querySelectorAll('script,style,noscript,svg,header,footer,nav').forEach(x=>x.remove());
+   p.title=doc.querySelector('h1')?.textContent?.trim()||doc.title||p.title;
+   p.summary=doc.querySelector('meta[name="description"]')?.content||p.summary;
+   p.text=(doc.querySelector('main')||doc.body)?.textContent||'';
+   return p;
+  }catch(e){p.text=p.summary;return p}
+ }));
+ try{
+  const [editions,issues]=await Promise.all([fetch('../Digital-Edition/editions.json').then(r=>r.ok?r.json():[]),fetch('../Data/monthly-issues.json').then(r=>r.ok?r.json():[])]);
+  for(const e of [...editions,...issues]){
+   const label=e.title||e.label||e.id;
+   if(label)loaded.push({url:'../Digital-Edition/index.html',title:label+' — BHARAT FRONTIERS',type:'E-Paper issue',summary:e.description||'Monthly BHARAT FRONTIERS digital edition and its published contents.',text:(e.articleSlugs||[]).join(' ')});
+  }
+ }catch(e){}
+ return loaded;
 }
 (async()=>{
  try{
@@ -108,10 +190,12 @@ function render(){
   try{const fallback=await fetch('../Data/articles.json');if(!fallback.ok)throw new Error('Article archive unavailable');const data=await fallback.json();all=Array.isArray(data)?data.filter(a=>a.status==='published'):[]}
   catch(fallbackError){document.getElementById('count').textContent='Unable to load';document.getElementById('grid').innerHTML='<div class="article-empty">The article library is temporarily unavailable. Please try again later.</div>';return}
  }
+ sitePages=await loadSitePages();
  const sections=[...new Set(all.map(a=>String(a.section||'').toLowerCase()).filter(Boolean))].sort();
  sections.forEach(s=>document.getElementById('section').insertAdjacentHTML('beforeend','<option value="'+esc(s)+'">'+esc(s.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()))+'</option>'));
+ const params=new URLSearchParams(location.search);
+ if(params.get('q'))document.getElementById('q').value=params.get('q');
  render();
- const params=new URLSearchParams(location.search);if(params.get('q')){document.getElementById('q').value=params.get('q');render()}
 })();
 document.getElementById('q').addEventListener('input',render);
 document.getElementById('section').addEventListener('change',render);
