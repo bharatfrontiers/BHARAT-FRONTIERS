@@ -76,7 +76,7 @@ async function load(){
  if(!payload?.article){
    const a=await fallbackData();
    if(!a || a.status!=='published' || !(a.source_gate==='editorial_opinion' || (Array.isArray(a.sources)&&a.sources.length))){
-     document.getElementById('article').innerHTML='<h1>Article unavailable</h1><p>This story has not passed the publication source-verification gate.</p>';
+     document.getElementById('article').innerHTML='<h1>Article unavailable</h1><p>This story is not currently available. Please return to the Articles section for published coverage.</p>';
      return;
    }
    payload={article:a,related:[]};
@@ -89,7 +89,7 @@ async function load(){
  const image=a.image?String(a.image):'';
  document.getElementById('article').innerHTML=`
    <header class="article-header">
-    <div class="article-eyebrow">${esc(a.section||'')} · ${esc(a.type||'')} ${a.source_gate==='editorial_opinion'?'· ORIGINAL PERSPECTIVE':''}</div>
+    <div class="article-eyebrow">${esc(a.section||'')} · ${esc(a.type||'')} ${a.source_gate==='editorial_opinion'?'· COMMENTARY':''}</div>
     <h1>${esc(a.title)}</h1>
     ${a.subtitle?`<p class="article-dek">${esc(a.subtitle)}</p>`:''}
     <p class="article-dek">${esc(a.summary||'')}</p>
@@ -108,7 +108,7 @@ async function load(){
            ${BFDate.format(s.published_at) ? ` <span class="source-date">(Published: ${esc(BFDate.format(s.published_at))})</span>` : ''}
          </li>
        `).join('')}</ol>`
-       : (a.source_gate==='editorial_opinion' ? '<p>This is an original perspective presenting author analysis and opinion, not independently verified news reporting.</p>' : '<p>No source records are attached to this article. This item requires editorial source review.</p>')}
+       : (a.source_gate==='editorial_opinion' ? '<p>This article presents the author’s analysis and opinion. It is commentary, not news reporting.</p>' : '<p>References are not currently available for this article.</p>')}
    </section>
    ${moreInfo.length?`<section class="more-info-box"><h2>For More Info</h2><p>For more information about the topics discussed in this article, please visit these reputed resources:</p><ul>${moreInfo.map(x=>`<li>For more info about <strong>${esc(x.about||x.title||'this topic')}</strong>, <a href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer">please click here</a>.</li>`).join('')}</ul></section>`:''}
    ${payload.related?.length?`<section class="related"><h2>Related Stories</h2><div class="related-grid">${payload.related.map(r=>`<article class="related-card"><div class="meta">${esc(r.section||'')}</div><h3><a href="article.html?slug=${encodeURIComponent(r.slug)}">${esc(r.title)}</a></h3><p>${esc(r.summary||'')}</p><a class="read" href="article.html?slug=${encodeURIComponent(r.slug)}">Read article →</a></article>`).join('')}</div></section>`:''}
