@@ -119,31 +119,47 @@
 <script>
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const safeUrl=u=>{try{const x=new URL(u,location.href);return ['http:','https:'].includes(x.protocol)?x.href:'#'}catch{return '#'}};
+const categoryNames={
+  business:'Business',culture:'Culture',economy:'Economy',education:'Education',
+  environment:'Environment',explainer:'Explainers',health:'Health',india:'India',
+  policy:'Policy',research:'Research',science:'Science',society:'Society',
+  technology:'Technology', 'technology-innovation':'Technology & Innovation',
+  world:'World',analysis:'Analysis',innovation:'Innovation'
+};
 const aliases={
-  Innovation:['innovation','technology','research'],
-  Business:['business'],
-  Science:['science'],
-  Technology:['technology'],
-  Policy:['policy'],
-  Research:['research'],
-  Analysis:['analysis'],
-  Culture:['culture'],
-  Economy:['economy']
+  business:['business'],culture:['culture'],economy:['economy'],education:['education'],
+  environment:['environment'],explainer:['explainer','explainers'],health:['health'],
+  india:['india'],policy:['policy'],research:['research'],science:['science'],
+  society:['society'],technology:['technology'],
+  'technology-innovation':['technology-innovation','technology innovation'],
+  world:['world'],analysis:['analysis'],innovation:['innovation']
 };
 const descriptions={
-  Science:'Research, discovery and scientific developments explained through evidence, context and credible sources.',
-  Technology:'Technology systems, emerging capabilities and the developments shaping how people and organisations work.',
-  Policy:'Policy developments, institutions and public decisions examined through documented evidence and context.',
-  Business:'Business, industry, markets and the forces connecting innovation with economic activity.',
-  Research:'Research priorities, institutions, methods, discoveries and the movement from knowledge to application.',
-  Analysis:'Context-rich examination of important developments, connecting evidence, implications and wider trends.',
-  Innovation:'New ideas, technologies and research pathways moving from experimentation toward practical capability.',
-  Culture:'Ideas, society, knowledge and cultural developments viewed through a broader public-interest lens.'
+  business:'Companies, markets, industry, entrepreneurship and the conditions that shape productive economic activity.',
+  culture:'Society, ideas, institutions and cultural change, examined through a public-interest lens.',
+  economy:'Trade, investment, employment, productivity and the economic forces shaping India and the world.',
+  education:'Learning systems, skills, research capacity and the institutions preparing people for a changing economy.',
+  environment:'Climate, biodiversity, natural resources and the policies and technologies shaping environmental outcomes.',
+  explainer:'Clear, structured introductions to important concepts, systems and developments.',
+  health:'Public health, medicine, biomedical research and healthcare innovation, with careful attention to evidence and validation.',
+  india:'Developments across India’s institutions, regions, economy, science, technology and society.',
+  policy:'Public decisions, regulation, governance and institutions examined through evidence, implementation and outcomes.',
+  research:'Research priorities, institutions, methods, discoveries and the movement from knowledge to application.',
+  science:'Scientific discovery and research developments explained through evidence, context and credible sources.',
+  society:'Social change, communities, public institutions and the consequences of major developments.',
+  technology:'Digital systems, engineering, emerging capabilities and the technologies changing how people and organisations work.',
+  'technology-innovation':'Technology development, industrial innovation and the path from research or prototypes to usable products.',
+  world:'International developments, global institutions and cross-border issues affecting India and the wider world.',
+  analysis:'Context-rich examination of developments, connecting documented evidence with implications and wider trends.',
+  innovation:'New ideas and practical advances moving from experimentation towards adoption and measurable value.'
 };
+function categoryKey(value){
+  return String(value||'').trim().toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+}
 function sourceCount(a){return Array.isArray(a.sources)?a.sources.filter(s=>s.verified!==0).length:Number(a.source_count||0)}
 function publishedDate(a){return BFDate.format(a.published_at||a.date)}
 async function load(){
-  const c=new URLSearchParams(location.search).get('category')||'';
+  const rawCategory=new URLSearchParams(location.search).get('category')||'';\n  const categoryKeyValue=categoryKey(rawCategory);\n  const c=categoryNames[categoryKeyValue]||rawCategory;
   // Render the requested category immediately; do not flash a generic "Section" heading
   // while the article feeds are loading.
   document.title=(c||'Latest')+' — BHARAT FRONTIERS';
@@ -169,7 +185,7 @@ async function load(){
   document.getElementById('stats').innerHTML=`<span><strong>${visibleStories.length}</strong> published stories</span><span><strong>${totalSources}</strong> verified source records</span><span><strong>${opinionCount}</strong> original perspectives</span>`;
 
   if(!visibleStories.length){
-    document.getElementById('lead').innerHTML='<div class="empty-state">No source-verified stories are currently assigned to this section.</div>';
+    document.getElementById('lead').innerHTML='<div class="empty-state">No eligible published stories are currently assigned to this section.</div>';
     return;
   }
 
