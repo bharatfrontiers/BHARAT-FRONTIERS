@@ -152,7 +152,7 @@ export async function onRequestPost(context) {
       messages: [
         { role: "system", content: "Return valid JSON only. Do not invent evidence." },
         { role: "user", content: `${body.editorial_mode === "original_scientific_story"
-          ? `Write an original research-informed scientific editorial about: ${topic}. This is NOT breaking news and must not imply a new experiment or a result produced by Bharat Frontiers. Use only the supplied peer-reviewed/open-access research text. Distinguish established findings from interpretation, limitations, unresolved questions and proposed future directions. Explain why the evidence matters in plain language without overstating clinical, commercial or policy readiness. Do not invent statistics, sample sizes, dates, quotations, findings or references. End the article with an <h2>Author's Perspective</h2> section that clearly labels interpretation as perspective, not established evidence.`
+          ? `Write an original research-informed scientific editorial about: ${topic}. This is NOT breaking news and must not imply a new experiment or a result produced by Bharat Frontiers. Use only the supplied peer-reviewed/open-access research text. Distinguish established findings from interpretation, limitations, unresolved questions and proposed future directions. Explain why the evidence matters in plain language without overstating clinical, commercial or policy readiness. Do not invent statistics, sample sizes, dates, quotations, findings or references. End the article with the exact heading <h2>Author's Perspective - Shravanchandra G</h2>. This must be the final section heading, and its text must clearly label interpretation as perspective, not established evidence.`
           : `Write an original, neutral editorial summary about: ${topic}. Use only the supplied source text. Do not reproduce source wording or copy article passages; paraphrase and attribute. Keep any direct quotation from one source under 25 words.`} Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources.\\n\\n${evidenceBundle}` }
       ]
     });
@@ -190,7 +190,18 @@ export async function onRequestPost(context) {
     }, 502);
   }
 
-  const contentHtml = safeArticleHtml(draft.content_html);
+  let contentHtml = safeArticleHtml(draft.content_html);
+  if (body.editorial_mode === "original_scientific_story") {
+    contentHtml = contentHtml.replace(
+      /<h2>\s*Author['’]s Perspective(?:\s*-\s*Shravanchandra G)?\s*<\/h2>/i,
+      "<h2>Author's Perspective - Shravanchandra G</h2>"
+    );
+    const headings = [...contentHtml.matchAll(/<h2>([\s\S]*?)<\/h2>/gi)];
+    const finalHeading = textOnly(headings.at(-1)?.[1] || "");
+    if (finalHeading !== "Author's Perspective - Shravanchandra G") {
+      return json({ error: "Research editorial rejected: the required final Author's Perspective heading is missing." }, 422);
+    }
+  }
   const paragraphs = extractParagraphs(contentHtml);
   if (!draft.title || paragraphs.length < 2 || paragraphs.some(p => !p.source_numbers.length)) {
     return json({ error: "Draft failed structural claim citation checks; no article was saved." }, 422);
