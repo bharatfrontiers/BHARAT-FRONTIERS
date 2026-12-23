@@ -84,10 +84,10 @@ function searchableText(a){
  const sourceText=(Array.isArray(a.sources)?a.sources:[]).flatMap(s=>typeof s==='string'?[s]:[s.title,s.publisher,s.source_type,s.url]);
  const moreInfoText=(Array.isArray(a.more_info)?a.more_info:[]).flatMap(s=>typeof s==='string'?[s]:[s.title,s.about,s.url]);
  const raw=[a.title,a.summary,a.section,a.type,a.author,a.slug,a.content,a.content_html,a.body,a.excerpt,...(Array.isArray(a.tags)?a.tags:[]),...sourceText,...moreInfoText].filter(Boolean).join(' ');
- return raw.replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&#39;|&apos;/gi,"'").normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\s+/g,' ').trim();
+ return raw.replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&#39;|&apos;/gi,"'").normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 }
 function render(){
- const q=document.getElementById('q').value.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase(),terms=q.split(/\\s+/).filter(Boolean),sec=document.getElementById('section').value;
+ const q=document.getElementById('q').value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),terms=q.split(/\s+/).filter(Boolean),sec=document.getElementById('section').value;
  const items=all.filter(a=>(!terms.length||terms.every(term=>searchableText(a).includes(term)))&&(!sec||String(a.section||'').toLowerCase()===sec));
  document.getElementById('count').textContent=items.length+' '+(items.length===1?'article':'articles');
  document.getElementById('grid').innerHTML=items.map(a=>{
