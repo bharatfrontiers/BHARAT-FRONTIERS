@@ -6,7 +6,12 @@ export async function onRequestPost(context) {
   if (!context.env.DB) return json({ error: "D1 binding DB is not configured" }, 503);
 
   const body = await readJson(context.request);
-  const month = String(body.month || new Date().toISOString().slice(0, 7));
+  const nowDate = new Date();
+  const monthParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit"
+  }).formatToParts(nowDate);
+  const currentIstMonth = `${monthParts.find(p => p.type === "year")?.value}-${monthParts.find(p => p.type === "month")?.value}`;
+  const month = String(body.month || currentIstMonth);
   if (!/^\d{4}-\d{2}$/.test(month)) {
     return json({ error: "month must use YYYY-MM format" }, 400);
   }
@@ -34,7 +39,7 @@ export async function onRequestPost(context) {
 
   const now = new Date().toISOString();
   const issueId = month;
-  const monthLabel = new Date(month + "-01T00:00:00Z").toLocaleDateString("en-IN", {
+  const monthLabel = new Date(month + "-01T12:00:00Z").toLocaleDateString("en-IN", {
     month: "long",
     year: "numeric",
     timeZone: "UTC"
