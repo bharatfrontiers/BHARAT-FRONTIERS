@@ -112,10 +112,10 @@ export async function onRequestPost(context) {
   }
 
   if (article.source_gate === "editorial_opinion") {
-    const paragraphs = [...String(article.content_html || "").matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi)]
+    const paragraphs = [...String(article.content_html || "").matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
       .map(match => match[1].replace(/<[^>]+>/g, " ").trim())
       .filter(Boolean);
-    const headings = [...String(article.content_html || "").matchAll(/<h2>([\\s\\S]*?)<\\/h2>/gi)];
+    const headings = [...String(article.content_html || "").matchAll(/<h2>([\s\S]*?)<\/h2>/gi)];
     const finalHeading = String(headings.at(-1)?.[1] || "").replace(/<[^>]+>/g, " ").trim();
     if (paragraphs.length < 3 ||
         finalHeading !== "Author: Shravan Chandra Geerlapally's Perspective" ||
