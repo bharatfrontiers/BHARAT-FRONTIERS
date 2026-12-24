@@ -1164,6 +1164,25 @@
    }
   };
   updateCompact('policy',['policy']);updateCompact('business',['business','business-industry']);updateCompact('culture',['culture','society']);
+  const pick=keys=>valid.filter(a=>keys.includes(String(a.section||'').toLowerCase().replace(/&/g,'-').replace(/\\s+/g,'-')));
+  const updateResearch=()=>{
+   const item=pick(['research'])[0]||pick(['science'])[0],node=document.querySelector('.research-feature');
+   if(!node)return;if(!item){node.hidden=true;return;}
+   const href=articleUrl(item),a=node.querySelector('a'),h=node.querySelector('h3 a'),p=node.querySelector('p'),img=node.querySelector('img');
+   if(a)a.href=href;if(h)setAnchor(h,href,item.title);if(p)p.textContent=item.summary||'';if(img){img.src=imageUrl(item.image);img.alt=item.title;}
+  };
+  updateResearch();
+  const science=pick(['science','research']).slice(0,3),scienceGrid=document.querySelector('#science .editorial-grid');
+  if(scienceGrid){
+   scienceGrid.innerHTML=science.map((a,i)=>'<article class="'+(i?'editorial-small':'editorial-main')+'"><a href="'+articleUrl(a)+'"><img src="'+esc(imageUrl(a.image))+'" alt="'+esc(a.title)+'" loading="lazy"></a><div class="story-kicker">'+(i?'DISCOVERY':'FEATURE')+'</div><h3><a href="'+articleUrl(a)+'">'+esc(a.title)+'</a></h3></article>').join('')||'<p>No recent science articles are available.</p>';
+  }
+  const technology=pick(['technology','technology-innovation','innovation']).slice(0,4),technologyLayout=document.querySelector('#technology .technology-layout');
+  if(technologyLayout){
+   const leadArticle=technology[0],support=technology.slice(1);
+   technologyLayout.innerHTML=(leadArticle?'<article class="technology-lead"><a href="'+articleUrl(leadArticle)+'"><img src="'+esc(imageUrl(leadArticle.image))+'" alt="'+esc(leadArticle.title)+'" loading="lazy"></a><div class="story-kicker">TECHNOLOGY</div><h3><a href="'+articleUrl(leadArticle)+'">'+esc(leadArticle.title)+'</a></h3><p>'+esc(leadArticle.summary||'')+'</p></article>':'<p>No recent technology articles are available.</p>')+'<div class="technology-list">'+support.map(a=>'<article class="list-story"><div class="list-story-image"><img src="'+esc(imageUrl(a.image))+'" alt="'+esc(a.title)+'" loading="lazy"></div><div><div class="story-kicker">'+esc(label(a.section))+'</div><h3><a href="'+articleUrl(a)+'">'+esc(a.title)+'</a></h3></div></article>').join('')+'</div>';
+  }
+  const ticker=document.querySelector('.section-strip-track');
+  if(ticker)ticker.innerHTML=valid.slice(0,2).map((a,i)=>(i?'<span>•</span>':'')+'<a href="'+articleUrl(a)+'">'+esc(a.title)+'</a>').join('');
  };
  fetch('./api/articles?status=published&limit=100&offset=0',{cache:'no-store'})
   .then(r=>{if(!r.ok)throw new Error('Live article feed unavailable');return r.json();})
