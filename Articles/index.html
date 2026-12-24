@@ -50,7 +50,7 @@
 .article-card-image{display:block;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#e9e5dc,#d6dfdc);position:relative}
 .article-card-image img{width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
 .article-card:hover .article-card-image img{transform:scale(1.045)}
-.article-card-image.image-missing:after{content:"BHARAT FRONTIERS";position:absolute;inset:0;display:grid;place-items:center;color:#68716d;font:700 11px Arial,sans-serif;letter-spacing:.2em;background:linear-gradient(135deg,#e9e5dc,#d6dfdc)}
+.article-card-image.image-missing:after{content:"";display:none}
 .article-card-body{padding:20px 21px 19px}
 .article-card-meta{display:flex;flex-wrap:wrap;gap:7px 10px;align-items:center;color:#a6531c;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .article-card h3{font:700 25px/1.1 Georgia,serif;letter-spacing:-.025em;margin:11px 0 10px;color:#20272b}
@@ -157,22 +157,35 @@ const editorialImagePool=[
 ];
 function imagePath(value){if(!value)return '';if(/^https:\/\//i.test(value)||value.startsWith('/'))return value;if(value.startsWith('../'))return value;return '../Images/Articles/'+value}
 function assignArticleImages(articles){
- const used=new Set(),assignments=new Map();
+ const usedPrimary=new Set(),usedAll=new Set(),assignments=new Map(),plans=[];
+ // Allocate every primary image before reserving any backup. The previous
+ // one-pass allocator consumed two pool entries per card and exhausted the
+ // finite pool near the end of the listing.
  for(const article of articles){
   const text=[article.title,article.section,article.summary,article.tags].flat().join(' ');
   const existing=imagePath(article.image);
-  let primary=existing&&!used.has(existing)?existing:'';
-  if(primary)used.add(primary);
   const candidates=editorialImagePool.filter(item=>item.match.test(text));
   const ordered=[...candidates,...editorialImagePool.filter(item=>!candidates.includes(item))];
+  let primary=existing&&!usedPrimary.has(existing)?existing:'';
   if(!primary){
-   const chosen=ordered.find(item=>!used.has(item.url));
-   if(chosen){primary=chosen.url;used.add(chosen.url);}
+   const chosen=ordered.find(item=>!usedPrimary.has(item.url));
+   if(chosen)primary=chosen.url;
   }
-  const backupItem=ordered.find(item=>!used.has(item.url));
+  if(primary){usedPrimary.add(primary);usedAll.add(primary);}
+  plans.push({article,ordered,primary});
+ }
+ // Backups are secondary: they must never consume an image needed by a
+ // later article's primary slot.
+ for(const {article,ordered,primary} of plans){
+  const backupItem=ordered.find(item=>!usedAll.has(item.url));
   const backup=backupItem?.url||'';
-  if(backup)used.add(backup);
-  assignments.set(article.id||article.slug,{source:primary,fallback:backup,alt:(ordered.find(item=>item.url===primary)||ordered[0])?.alt||article.title});
+  if(backup)usedAll.add(backup);
+  const primaryItem=ordered.find(item=>item.url===primary);
+  assignments.set(article.id||article.slug,{
+   source:primary,
+   fallback:backup,
+   alt:primaryItem?.alt||ordered[0]?.alt||article.title
+  });
  }
  return assignments;
 }
