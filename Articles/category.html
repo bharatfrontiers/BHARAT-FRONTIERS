@@ -169,7 +169,17 @@ async function load(){
   document.getElementById('title').textContent=c||'Latest Knowledge';
   document.getElementById('intro').textContent=(descriptions[categoryKeyValue]||descriptions[categoryKeyValue.replace(/s$/,'')])||'Reporting, research and analysis from BHARAT FRONTIERS, organised for clear reading and deeper exploration.';
   let liveArticles=[],localArticles=[];
-  try{const r=await fetch('../api/articles?status=published');if(r.ok){const j=await r.json();liveArticles=j.articles||[];}}catch{}
+  try{
+    let offset=0;
+    for(let page=0;page<100;page++){
+      const r=await fetch('../api/articles?status=published&limit=100&offset='+offset,{cache:'no-store'});
+      if(!r.ok)break;
+      const j=await r.json(),batch=Array.isArray(j.articles)?j.articles:[];
+      liveArticles.push(...batch);
+      if(!j.has_more||!batch.length)break;
+      offset+=batch.length;
+    }
+  }catch{}
   try{localArticles=await fetch('../Data/articles.json').then(r=>r.json());}catch{}
   const bySlug=new Map();
   [...localArticles,...liveArticles].forEach(a=>{if(a&&a.slug&&a.status==='published'&&(a.source_gate==='verified'||a.source_gate==='publisher_eligible'||a.source_gate==='editorial_opinion'||sourceCount(a)>0))bySlug.set(a.slug,{...(bySlug.get(a.slug)||{}),...a});});
