@@ -35,6 +35,7 @@ async function sitePost(env, path, payload) {
   if (!base || !env.ADMIN_KEY) throw new Error("SITE_BASE_URL or ADMIN_KEY secret is missing");
   const response = await fetch(base + path, {
     method: "POST",
+    signal: AbortSignal.timeout(45000),
     headers: {
       "content-type": "application/json",
       "X-Admin-Key": env.ADMIN_KEY
@@ -75,6 +76,57 @@ async function filterNewSources(db, sources) {
   return fresh;
 }
 
+async function mapWithConcurrency(items, concurrency, worker) {
+  const results = new Array(items.length);
+  let next = 0;
+  const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (true) {
+      const index = next++;
+      if (index >= items.length) return;
+      try { results[index] = await worker(items[index], index); }
+      catch (error) { results[index] = { worker_error: String(error?.message || error) }; }
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
+async function retryPendingPublications(env, summary, publishedCategories) {
+  const rows = await env.DB.prepare(
+    `SELECT id,slug,title,section FROM articles
+     WHERE status='draft' AND source_gate IN ('publisher_eligible','editorial_opinion')
+       AND created_at >= datetime('now','-7 days')
+     ORDER BY created_at ASC LIMIT 20`
+  ).all();
+  for (const article of rows.results || []) {
+    try {
+      const result = await sitePost(env, "/api/publish-article", { id: article.id });
+      if (result.ok && result.data.status === "published") {
+        summary.articles_published++;
+        summary.pending_drafts_recovered++;
+        summary.published.push({
+          id: article.id, slug: article.slug, title: article.title,
+          category: article.section, recovered_pending_draft: true
+        });
+        publishedCategories.add(article.section);
+      } else {
+        summary.blocked_or_failed.push({
+          category: article.section, article_id: article.id,
+          stage: "pending-draft-retry",
+          reason: result.data.error || `HTTP ${result.status}`
+        });
+      }
+    } catch (error) {
+      summary.blocked_or_failed.push({
+        category: article.section, article_id: article.id,
+        stage: "pending-draft-retry",
+        reason: String(error?.message || error)
+      });
+    }
+  }
+  summary.pending_drafts_checked = (rows.results || []).length;
+}
+
 async function runDiscovery(env, scheduledTime) {
   const db = env.DB;
   const runId = uid();
@@ -107,28 +159,38 @@ async function runDiscovery(env, scheduledTime) {
     blocked_or_failed: [],
     fallback_editorials_attempted: 0,
     fallback_editorials_published: 0,
+    pending_drafts_checked: 0,
+    pending_drafts_recovered: 0,
     published: []
   };
 
   try {
     const candidates = [];
-    // Discover across the complete editorial taxonomy on every scheduled or
-    // authenticated manual run. A failed category is recorded without
-    // suppressing the remaining categories.
-    const discoveryResults = await Promise.all(CATEGORIES.map(async category => {
+    const publishedCategories = new Set();
+    // Recover recent drafts whose earlier publication request failed. Their
+    // stored source URLs would otherwise be treated as duplicates on later runs.
+    await retryPendingPublications(env, summary, publishedCategories);
+
+    // Scan all categories with bounded concurrency. A timeout or rejected
+    // request in one category must not cancel discovery for the others.
+    const discoveryResults = await mapWithConcurrency(CATEGORIES, 4, async category => {
       const topic = `${category.name} India latest developments`;
-      const discovered = await sitePost(env, "/api/discover-sources", { topic });
-      return { category, topic, discovered };
-    }));
+      try {
+        const discovered = await sitePost(env, "/api/discover-sources", { topic });
+        return { category, topic, discovered };
+      } catch (error) {
+        return { category, topic, worker_error: String(error?.message || error) };
+      }
+    });
 
     for (const item of discoveryResults) {
       summary.categories_scanned++;
       const { category, topic, discovered } = item;
-      if (!discovered.ok || !Array.isArray(discovered.data.sources)) {
+      if (item.worker_error || !discovered?.ok || !Array.isArray(discovered?.data?.sources)) {
         summary.blocked_or_failed.push({
           category: category.slug,
           stage: "discovery",
-          reason: discovered.data.error || discovered.data.message || `HTTP ${discovered.status}`
+          reason: item.worker_error || discovered?.data?.error || discovered?.data?.message || `HTTP ${discovered?.status || "network"}`
         });
         continue;
       }
@@ -144,7 +206,6 @@ async function runDiscovery(env, scheduledTime) {
     }
 
     // Process evidence-backed candidates first, preserving one article per eligible category.
-    const publishedCategories = new Set();
     candidates.sort((a, b) => b.host_count - a.host_count);
     for (const candidate of candidates) {
       const freshSources = await filterNewSources(db, candidate.sources);
