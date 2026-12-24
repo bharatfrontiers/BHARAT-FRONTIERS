@@ -121,6 +121,20 @@ function makeSnippet(a,terms){
  return (start?'…':'')+text.slice(start,end)+(end<text.length?'…':'');
 }
 function isPublicationEligible(a){return ['verified','publisher_eligible','editorial_opinion'].includes(a.source_gate)|| (Array.isArray(a.sources)&&a.sources.some(s=>s&&s.verified!==0));}
+const editorialImageMap=[
+ {match:/brics|summit|diplomac|world|global|international/i,url:'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=1000&q=82',alt:'International gathering and diplomacy'},
+ {match:/science|research|laboratory|discovery|health|medical|cardio/i,url:'https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=1000&q=82',alt:'Scientific research in a laboratory'},
+ {match:/economy|business|industry|manufactur|trade|market/i,url:'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1000&q=82',alt:'Engineering and industrial innovation'},
+ {match:/policy|government|governance|politic/i,url:'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=1000&q=82',alt:'Public institutions and policy'},
+ {match:/climate|environment|energy|sustainab|nature/i,url:'https://images.unsplash.com/photo-1741003412627-9db2ab8dee9e?auto=format&fit=crop&w=1000&q=82',alt:'Renewable energy and the environment'},
+ {match:/society|education|learning|student|culture|heritage/i,url:'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1000&q=82',alt:'Education and society'},
+ {match:/technology|innovation|artificial intelligence|robot|digital|semiconductor/i,url:'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=1000&q=82',alt:'Technology and robotics'}
+];
+function articleImage(a){
+ const source=imagePath(a.image),text=[a.title,a.section,a.summary,a.tags].flat().join(' ');
+ const fallback=editorialImageMap.find(x=>x.match.test(text))||editorialImageMap[1];
+ return {source:source||fallback.url,fallback:fallback.url,alt:fallback.alt};
+}
 function imagePath(value){if(!value)return '';if(/^https:\/\//i.test(value)||value.startsWith('/'))return value;if(value.startsWith('../'))return value;return '../Images/Articles/'+value}
 function render(){
  const query=document.getElementById('q').value.trim(),terms=termsFor(query),phrase=normalise(query);
@@ -150,9 +164,9 @@ function render(){
 function renderArticles(items,terms){
  const grid=document.getElementById('grid');
  grid.innerHTML=items.slice(0,60).map(({a})=>{
-  const href='article.html?slug='+encodeURIComponent(a.slug||''),img=imagePath(a.image),category=sectionLabel(a.section||'General'),sourceCount=Number(a.source_count|| (Array.isArray(a.sources)?a.sources.length:0));
+  const href='article.html?slug='+encodeURIComponent(a.slug||''),visual=articleImage(a),img=visual.source,category=sectionLabel(a.section||'General'),sourceCount=Number(a.source_count|| (Array.isArray(a.sources)?a.sources.length:0));
   const date=dateLabel(a.published_at||a.date),meta=[date,sourceCount?sourceCount+' sources':''].filter(Boolean).join(' · ');
-  return '<article class="article-card"><a class="article-card-image'+(img?'':' image-missing')+'" href="'+href+'" aria-label="Read '+esc(a.title)+'">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy" onerror="this.remove();this.parentElement.classList.add(\'image-missing\')">':'')+'</a><div class="article-card-body"><div class="article-card-meta"><span>'+esc(category)+'</span><span>•</span><span>'+esc(a.type||'Article')+'</span></div><h3><a href="'+href+'">'+esc(a.title)+'</a></h3><p class="article-card-summary">'+esc(makeSnippet(a,terms)||a.summary||'Explore this article from BHARAT FRONTIERS.')+'</p><div class="article-card-footer">'+(meta?'<span>'+esc(meta)+'</span>':'')+'<a href="'+href+'">Read article →</a></div></div></article>';
+  return '<article class="article-card"><a class="article-card-image'+(img?'':' image-missing')+'" href="'+href+'" aria-label="Read '+esc(a.title)+'">'+(img?'<img src="'+esc(img)+'" alt="'+esc(visual.alt||a.title)+'" loading="lazy" onerror="if(this.dataset.fallbackTried){this.remove();this.parentElement.classList.add(\'image-missing\')}else{this.dataset.fallbackTried='1';this.src=\''+esc(visual.fallback)+'\'}">':'')+'</a><div class="article-card-body"><div class="article-card-meta"><span>'+esc(category)+'</span><span>•</span><span>'+esc(a.type||'Article')+'</span></div><h3><a href="'+href+'">'+esc(a.title)+'</a></h3><p class="article-card-summary">'+esc(makeSnippet(a,terms)||a.summary||'Explore this article from BHARAT FRONTIERS.')+'</p><div class="article-card-footer">'+(meta?'<span>'+esc(meta)+'</span>':'')+'<a href="'+href+'">Read article →</a></div></div></article>';
  }).join('')||'<div class="article-empty">No matching articles. Website page matches, if any, are shown above.</div>';
 }
 async function loadSitePages(){
