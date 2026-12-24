@@ -5,5 +5,39 @@
 <main class="page"><section class="hero"><div class="kicker">THE CURRENT ISSUE</div><h1>Current Digital Edition</h1><p>A focused reading edition bringing together the current issue’s selected reporting, research and analysis. Read the stories individually or open the issue in its e-paper layout.</p></section><section><div class="issue-head"><h2 id="issueTitle">Current issue</h2><div class="issue-actions"><a id="readPaper" href="./edition.html?edition=2026-12">Open e-paper reader</a><a href="./index.html">Browse all editions</a></div></div><p id="issueDescription">Selected stories from the current BHARAT FRONTIERS issue.</p><div class="stories" id="stories"><p>Loading current issue…</p></div><p class="note">Article source dates and publication details are retained with their respective stories. The issue date identifies this edition, not the original publication date of every source.</p></section></main><footer class="site-footer"><div class="site-shell footer-bottom"><p>© <span id="year">2026</span> BHARAT FRONTIERS. All rights reserved.</p><p><a href="./index.html">Digital Edition archive</a> · <a href="../Newsletters/index.html">Newsletters</a> · <a href="../Pages/contact.html">Contact</a></p></div></footer>
 <script>
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-(async()=>{const root=document.getElementById('stories');try{const [issues,articles]=await Promise.all([fetch('./editions.json').then(r=>{if(!r.ok)throw Error();return r.json()}),fetch('../Data/articles.json').then(r=>{if(!r.ok)throw Error();return r.json()})]);const requested=new URLSearchParams(location.search).get('edition');const issue=issues.find(x=>x.id===requested)||issues.slice().sort((a,b)=>String(b.date||b.id).localeCompare(String(a.date||a.id)))[0]||issues[0];if(!issue)throw Error('No issue');document.getElementById('issueTitle').textContent=issue.title||'Current issue';document.querySelector('.hero h1').textContent=requested?'Newsletter issue':'Current Digital Edition';document.getElementById('issueDescription').textContent=issue.description||'Selected stories from the current issue.';document.getElementById('readPaper').href='./edition.html?edition='+encodeURIComponent(issue.id);const selected=(issue.articleSlugs||[]).map(s=>articles.find(a=>a.slug===s)).filter(Boolean);root.innerHTML=selected.length?selected.map(a=>'<article class="story"><div class="meta">'+esc(a.section||'BHARAT FRONTIERS')+'</div><h3><a href="../Articles/article.html?slug='+encodeURIComponent(a.slug)+'">'+esc(a.title)+'</a></h3><p>'+esc(a.summary||'')+'</p><a href="../Articles/article.html?slug='+encodeURIComponent(a.slug)+'">Read story →</a></article>').join(''):'<p>No stories are currently listed for this issue.</p>';}catch(e){root.innerHTML='<p>The current edition could not be loaded. Please use the Digital Edition archive.</p>';console.error(e)}document.getElementById('year').textContent=new Date().getFullYear()})();
-</script></body></html>
+(async()=>{
+ const root=document.getElementById('stories');
+ const requested=new URLSearchParams(location.search).get('edition');
+ try{
+  let issue=null,selected=[];
+  if(requested){
+   const detail=await fetch('../api/issues?id='+encodeURIComponent(requested),{cache:'no-store'});
+   if(detail.ok){const data=await detail.json();issue=data.issue;selected=Array.isArray(data.articles)?data.articles:[];}
+  }else{
+   const listing=await fetch('../api/issues',{cache:'no-store'});
+   if(listing.ok){
+    const data=await listing.json();
+    issue=(data.issues||[]).find(x=>x.status==='current')||(data.issues||[])[0]||null;
+    if(issue){
+     const detail=await fetch('../api/issues?id='+encodeURIComponent(issue.id),{cache:'no-store'});
+     if(detail.ok){const data=await detail.json();issue=data.issue||issue;selected=Array.isArray(data.articles)?data.articles:[];}
+    }
+   }
+  }
+  if(!issue){
+   const [issues,articles]=await Promise.all([
+    fetch('./editions.json').then(r=>{if(!r.ok)throw Error();return r.json()}),
+    fetch('../Data/articles.json').then(r=>{if(!r.ok)throw Error();return r.json()})
+   ]);
+   issue=issues.find(x=>x.id===requested)||issues.slice().sort((a,b)=>String(b.date||b.id).localeCompare(String(a.date||a.id)))[0]||issues[0];
+   selected=(issue?.articleSlugs||[]).map(slug=>articles.find(a=>a.slug===slug)).filter(Boolean);
+  }
+  if(!issue)throw Error('No issue');
+  document.getElementById('issueTitle').textContent=issue.title||issue.month_label||'Current issue';
+  document.querySelector('.hero h1').textContent=requested?'Archived Digital Edition':'Current Digital Edition';
+  document.getElementById('issueDescription').textContent=issue.description||('Published stories from '+(issue.month_label||issue.id)+'.');
+  document.getElementById('readPaper').href='./edition.html?edition='+encodeURIComponent(issue.id);
+  root.innerHTML=selected.length?selected.map(a=>'<article class="story"><div class="meta">'+esc(a.section||'BHARAT FRONTIERS')+' · '+esc(a.type||'Article')+'</div><h3><a href="../Articles/article.html?slug='+encodeURIComponent(a.slug)+'">'+esc(a.title)+'</a></h3><p>'+esc(a.summary||'')+'</p><a href="../Articles/article.html?slug='+encodeURIComponent(a.slug)+'">Read story →</a></article>').join(''):'<p>No stories are currently listed for this issue.</p>';
+ }catch(e){root.innerHTML='<p>The current edition could not be loaded. Please use the Digital Edition archive.</p>';console.error(e)}
+ document.getElementById('year').textContent=new Date().getFullYear();
+})();</script></body></html>
