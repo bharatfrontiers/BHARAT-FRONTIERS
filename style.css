@@ -1917,3 +1917,119 @@ button {
 /* Editorial responsibility */
 .editorial-responsibility{margin:16px 0 22px;padding:14px 16px;border-left:3px solid #111;background:#f6f6f4;font-size:14px;line-height:1.65}
 .editorial-responsibility a{color:inherit;text-decoration:underline}
+
+
+/* =========================================================
+   COMPACT HEADER FOR SECONDARY PUBLICATION PAGES
+   Keep the official logo proportionate to the masthead and
+   preserve usable navigation on desktop and mobile.
+========================================================= */
+.site-header {
+    background: #fff;
+    border-bottom: 1px solid var(--rule, #d6d6d6);
+}
+.site-header .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+.site-header .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 13px;
+    flex: 0 0 auto;
+    min-width: 0;
+}
+.site-header .brand > img {
+    display: block;
+    width: 68px;
+    height: 68px;
+    max-width: 68px;
+    max-height: 68px;
+    object-fit: contain;
+    flex: 0 0 68px;
+}
+.site-header .brand-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    line-height: 1.2;
+}
+.site-header .brand-copy strong {
+    color: #111;
+    font: 700 21px/1.1 Georgia, "Times New Roman", serif;
+    letter-spacing: -.025em;
+    white-space: nowrap;
+}
+.site-header .brand-copy em {
+    margin-top: 3px;
+    color: #555;
+    font: italic 14px/1.2 Georgia, "Times New Roman", serif;
+}
+.site-header .brand-copy small {
+    margin-top: 5px;
+    color: #777;
+    font: 700 9px/1.3 Arial, Helvetica, sans-serif;
+    letter-spacing: .09em;
+}
+.site-header .main-nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 4px 15px;
+}
+.site-header .main-nav a {
+    color: #222;
+    font: 700 12px/1.3 Arial, Helvetica, sans-serif;
+    white-space: nowrap;
+    text-decoration: none;
+    padding: 7px 0;
+    border-bottom: 2px solid transparent;
+}
+.site-header .main-nav a:hover,
+.site-header .main-nav a.active,
+.site-header .main-nav a[aria-current="page"] {
+    color: #8a4314;
+    border-bottom-color: #8a4314;
+}
+@media (max-width: 900px) {
+    .site-header .header-inner {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .site-header .main-nav {
+        justify-content: flex-start;
+        width: 100%;
+    }
+}
+@media (max-width: 600px) {
+    .site-header .brand > img {
+        width: 54px;
+        height: 54px;
+        max-width: 54px;
+        max-height: 54px;
+        flex-basis: 54px;
+    }
+    .site-header .brand-copy strong {
+        font-size: 18px;
+    }
+    .site-header .brand-copy em {
+        font-size: 12px;
+    }
+    .site-header .brand-copy small {
+        font-size: 8px;
+        letter-spacing: .04em;
+    }
+    .site-header .main-nav {
+        gap: 2px 12px;
+    }
+    .site-header .main-nav a {
+        font-size: 11px;
+    }
+}
