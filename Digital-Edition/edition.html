@@ -32,11 +32,7 @@ async function load(){
   <div class="paper-masthead"><h1>What Happened This Month — Till Date</h1><p>Evidence-led monthly developments across the permanent BHARAT FRONTIERS topics.</p></div>
   <div>${stories.map(a=>`<article class="paper-story"><h2>${esc(a.title)}</h2><p>${esc(a.summary||'')}</p><p><a href="../Articles/article.html?slug=${encodeURIComponent(a.slug)}">Open article and references →</a></p></article>`).join('')}</div>
  </section>
- <section class="paper-page">
-  <div class="paper-masthead"><h1>Editorial Classification</h1><p>Source-verified reporting and original perspectives are identified separately.</p></div>
-  <ol>${stories.map(a=>`<li><a href="../Articles/article.html?slug=${encodeURIComponent(a.slug)}">${esc(a.title)}</a> — ${a.source_gate==='editorial_opinion'?'Original perspective; author analysis, not independently verified news.':'Source-backed reporting; references are listed on the article page.'}</li>`).join('')}</ol>
-  <p style="margin-top:50px">Use “Print / Save as PDF” above to create the monthly e-paper PDF.</p>
- </section>`;
+`;
 }
 load();
 </script><script src="/page-navigation.js" defer></script>
