@@ -40,4 +40,5 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&
   root.innerHTML=selected.length?selected.map(a=>'<article class="story"><div class="meta">'+esc(a.section||'BHARAT FRONTIERS')+' · '+esc(a.type||'Article')+'</div><h3><a href="../Articles/article.html?slug='+encodeURIComponent(a.slug)+'">'+esc(a.title)+'</a></h3><p>'+esc(a.summary||'')+'</p><a href="../Articles/article.html?slug='+encodeURIComponent(a.slug)+'">Read story →</a></article>').join(''):'<p>No stories are currently listed for this issue.</p>';
  }catch(e){root.innerHTML='<p>The current edition could not be loaded. Please use the Digital Edition archive.</p>';console.error(e)}
  document.getElementById('year').textContent=new Date().getFullYear();
-})();</script></body></html>
+})();</script><script src="/page-navigation.js" defer></script>
+</body></html>
