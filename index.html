@@ -1099,5 +1099,82 @@
 })();
 </script>
 
+
+<script>
+/* Live homepage feed: database publication timestamps determine recency. */
+(()=> {
+ const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+ const articleUrl=a=>'./Articles/article.html?slug='+encodeURIComponent(a.slug||'');
+ const imageUrl=value=>{
+  const v=String(value||'').trim();
+  if(!v)return './Images/Articles/research-innovation.png';
+  if(/^https:\/\//i.test(v)||v.startsWith('/'))return v;
+  if(v.startsWith('./')||v.startsWith('../'))return v;
+  return './Images/Articles/'+v;
+ };
+ const label=value=>String(value||'Knowledge').replace(/[-_]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+ const date=value=>{
+  const d=new Date(value||'');
+  return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric'}).format(d);
+ };
+ const setAnchor=(a,href,title)=>{a.href=href;if(title!==undefined)a.textContent=title;};
+ const renderCard=a=>{
+  const href=articleUrl(a),category=label(a.section),img=imageUrl(a.image);
+  return '<article class="story-card"><a href="'+href+'" class="card-image-link"><div class="card-image"><img src="'+esc(img)+'" alt="" loading="lazy"></div></a><div class="story-kicker">'+esc(category)+'</div><h3><a href="'+href+'">'+esc(a.title)+'</a></h3><p>'+esc(a.summary||'')+'</p><div class="story-meta">'+esc(category)+' · '+esc(date(a.published_at))+'</div></article>';
+ };
+ const render=articles=>{
+  const valid=articles.filter(a=>a&&a.slug&&a.status==='published'&&['verified','publisher_eligible','editorial_opinion'].includes(a.source_gate))
+   .sort((a,b)=>(Date.parse(b.published_at)||0)-(Date.parse(a.published_at)||0));
+  if(!valid.length)throw new Error('No eligible published stories were returned');
+  const lead=valid[0],leadNode=document.querySelector('.lead-story');
+  if(leadNode){
+   leadNode.querySelectorAll('a').forEach(a=>setAnchor(a,articleUrl(lead)));
+   const h=leadNode.querySelector('h3 a');if(h)h.textContent=lead.title;
+   const kicker=leadNode.querySelector('.story-kicker');if(kicker)kicker.textContent=label(lead.section);
+   const summary=leadNode.querySelector('.story-standfirst');if(summary)summary.textContent=lead.summary||'';
+   const meta=leadNode.querySelector('.story-meta');if(meta)meta.textContent='BHARAT FRONTIERS · '+date(lead.published_at);
+   const img=leadNode.querySelector('img');if(img){img.src=imageUrl(lead.image);img.alt=lead.title;}
+  }
+  const daily=document.getElementById('dailyContent');
+  if(daily){
+   const title=document.getElementById('dailyContentTitle'),summary=document.getElementById('dailyContentSummary'),meta=document.getElementById('dailyContentMeta'),link=document.getElementById('dailyContentLink');
+   if(title)setAnchor(title,articleUrl(lead),lead.title);
+   if(summary)summary.textContent=lead.summary||'';
+   if(meta)meta.textContent=(date(lead.published_at)?'Published '+date(lead.published_at)+' · ':'')+label(lead.section).toUpperCase();
+   if(link)setAnchor(link,articleUrl(lead),'Read the feature →');
+  }
+  const rail=document.querySelector('.top-stories');
+  if(rail){
+   rail.innerHTML='<div class="rail-heading"><h2 id="topStoriesTitle">Top Stories</h2><span></span></div>'+valid.slice(0,5).map((a,i)=>'<article class="rail-story"><span class="rail-number">'+String(i+1).padStart(2,'0')+'</span><div><div class="story-kicker">'+esc(label(a.section))+'</div><h3><a href="'+articleUrl(a)+'">'+esc(a.title)+'</a></h3><p>'+esc(a.summary||'')+'</p><div class="story-meta">'+esc(date(a.published_at))+'</div></div></article>').join('');
+  }
+  const latest=document.querySelector('.latest-section .story-grid');
+  if(latest)latest.innerHTML=valid.slice(0,3).map(renderCard).join('');
+  const mostRead=document.querySelector('.most-read');
+  if(mostRead)mostRead.innerHTML='<div class="rail-heading"><h2>Recently Published</h2><span></span></div>'+valid.slice(0,5).map((a,i)=>'<a class="most-read-item" href="'+articleUrl(a)+'"><span>'+String(i+1).padStart(2,'0')+'</span><strong>'+esc(a.title)+'</strong></a>').join('');
+  const bySection=keys=>valid.filter(a=>keys.includes(String(a.section||'').toLowerCase().replace(/&/g,'-').replace(/\s+/g,'-')));
+  const updateCompact=(id,keys)=>{
+   const section=document.getElementById(id);if(!section)return;
+   const item=bySection(keys)[0],story=section.querySelector('.compact-story');
+   if(!item){if(story)story.hidden=true;return;}
+   if(story){
+    const anchor=story.querySelector('a');if(anchor)setAnchor(anchor,articleUrl(item),item.title);
+    const img=story.querySelector('img');if(img){img.src=imageUrl(item.image);img.alt=item.title;}
+    const copy=story.querySelector('p');if(copy)copy.textContent=item.summary||'';
+    const kicker=story.querySelector('.story-kicker');if(kicker)kicker.textContent=label(item.section);
+   }
+  };
+  updateCompact('policy',['policy']);updateCompact('business',['business','business-industry']);updateCompact('culture',['culture','society']);
+ };
+ fetch('./api/articles?status=published&limit=100&offset=0',{cache:'no-store'})
+  .then(r=>{if(!r.ok)throw new Error('Live article feed unavailable');return r.json();})
+  .then(data=>render(Array.isArray(data.articles)?data.articles:[]))
+  .catch(error=>{
+   const rail=document.querySelector('.top-stories');
+   if(rail)rail.innerHTML='<div class="rail-heading"><h2>Top Stories</h2><span></span></div><p>Live stories are temporarily unavailable. Browse the <a href="./Articles/index.html">Knowledge Library</a>.</p>';
+   console.error('Homepage live article feed unavailable.',error);
+  });
+})();
+</script>
+
 </body>
 </html>
