@@ -48,14 +48,27 @@ export async function onRequestGet(context){
     return json({article:{...applyEditorialCorrections(article),more_info:moreInfo,sources:src.results||[]},related:(related.results||[]).map(applyEditorialCorrections)});
   }
 
-  const rows=await context.env.DB.prepare(
-    `SELECT a.id,a.slug,a.title,a.section,a.type,a.author,a.published_at,a.summary,
-            a.image,a.status,a.featured,a.issue,a.source_gate,
-            (SELECT COUNT(*) FROM sources s WHERE s.article_id=a.id) AS source_count
-     FROM articles a
-     WHERE a.status='published' AND a.source_gate IN ('verified','publisher_eligible','editorial_opinion')
-     ORDER BY a.published_at DESC LIMIT 100`
-  ).all();
+  const requestedLimit=Number(u.searchParams.get("limit")||100);
+  const requestedOffset=Number(u.searchParams.get("offset")||0);
+  const limit=Number.isFinite(requestedLimit)?Math.min(500,Math.max(1,Math.floor(requestedLimit))):100;
+  const offset=Number.isFinite(requestedOffset)?Math.max(0,Math.floor(requestedOffset)):0;
+  const [rows,totalRow]=await Promise.all([
+    context.env.DB.prepare(
+      `SELECT a.id,a.slug,a.title,a.section,a.type,a.author,a.published_at,a.summary,
+              a.image,a.status,a.featured,a.issue,a.source_gate,
+              (SELECT COUNT(*) FROM sources s WHERE s.article_id=a.id) AS source_count
+       FROM articles a
+       WHERE a.status='published' AND a.source_gate IN ('verified','publisher_eligible','editorial_opinion')
+       ORDER BY a.published_at DESC,a.created_at DESC
+       LIMIT ? OFFSET ?`
+    ).bind(limit,offset).all(),
+    context.env.DB.prepare(
+      `SELECT COUNT(*) AS total FROM articles
+       WHERE status='published' AND source_gate IN ('verified','publisher_eligible','editorial_opinion')`
+    ).first()
+  ]);
 
-  return json({articles:(rows.results||[]).map(applyEditorialCorrections)});
+  const articles=(rows.results||[]).map(applyEditorialCorrections);
+  const total=Number(totalRow?.total||0);
+  return json({articles,total,limit,offset,has_more:offset+articles.length<total});
 }
