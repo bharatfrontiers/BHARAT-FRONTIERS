@@ -33,15 +33,24 @@ function hostOf(value) {
 async function sitePost(env, path, payload) {
   const base = String(env.SITE_BASE_URL || "").replace(/\/$/, "");
   if (!base || !env.ADMIN_KEY) throw new Error("SITE_BASE_URL or ADMIN_KEY secret is missing");
-  const response = await fetch(base + path, {
-    method: "POST",
-    signal: AbortSignal.timeout(45000),
-    headers: {
-      "content-type": "application/json",
-      "X-Admin-Key": env.ADMIN_KEY
-    },
-    body: JSON.stringify(payload)
-  });
+  let response;
+  try {
+    response = await fetch(base + path, {
+      method: "POST",
+      signal: AbortSignal.timeout(45000),
+      headers: {
+        "content-type": "application/json",
+        "X-Admin-Key": env.ADMIN_KEY
+      },
+      body: JSON.stringify(payload)
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      status: 0,
+      data: { error: String(error?.message || error || "Network request failed") }
+    };
+  }
   const data = await response.json().catch(() => ({}));
   return { ok: response.ok, status: response.status, data };
 }
