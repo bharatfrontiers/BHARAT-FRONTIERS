@@ -121,21 +121,61 @@ function makeSnippet(a,terms){
  return (start?'…':'')+text.slice(start,end)+(end<text.length?'…':'');
 }
 function isPublicationEligible(a){return ['verified','publisher_eligible','editorial_opinion'].includes(a.source_gate)|| (Array.isArray(a.sources)&&a.sources.some(s=>s&&s.verified!==0));}
-const editorialImageMap=[
- {match:/brics|summit|diplomac|world|global|international/i,url:'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=1000&q=82',alt:'International gathering and diplomacy'},
- {match:/science|research|laboratory|discovery|health|medical|cardio/i,url:'https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=1000&q=82',alt:'Scientific research in a laboratory'},
- {match:/economy|business|industry|manufactur|trade|market/i,url:'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1000&q=82',alt:'Engineering and industrial innovation'},
- {match:/policy|government|governance|politic/i,url:'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=1000&q=82',alt:'Public institutions and policy'},
- {match:/climate|environment|energy|sustainab|nature/i,url:'https://images.unsplash.com/photo-1741003412627-9db2ab8dee9e?auto=format&fit=crop&w=1000&q=82',alt:'Renewable energy and the environment'},
- {match:/society|education|learning|student|culture|heritage/i,url:'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1000&q=82',alt:'Education and society'},
- {match:/technology|innovation|artificial intelligence|robot|digital|semiconductor/i,url:'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=1000&q=82',alt:'Technology and robotics'}
+const editorialImagePool=[
+ {match:/aditya|solar|space|astronom|satellite|isro/i,url:'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=1000&q=82',alt:'Earth and space viewed from orbit'},
+ {match:/aircraft|aviation|ankur|trainer|aerospace|air force|defence/i,url:'https://images.unsplash.com/photo-1474302770737-173ee21bab63?auto=format&fit=crop&w=1000&q=82',alt:'Aircraft in flight'},
+ {match:/semiconductor|chip|microchip|electronics/i,url:'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000&q=82',alt:'Close view of electronic circuit components'},
+ {match:/artificial intelligence|\bai\b|robot|machine learning|automation/i,url:'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=1000&q=82',alt:'Robotics and artificial intelligence'},
+ {match:/quantum|physics|particle|laboratory|experiment/i,url:'https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=1000&q=82',alt:'Scientific laboratory research'},
+ {match:/cardio|heart|medical|health|clinical|hospital/i,url:'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1000&q=82',alt:'Medical research and clinical technology'},
+ {match:/climate|environment|forest|biodiversity|wildlife/i,url:'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1000&q=82',alt:'Mountain landscape and natural environment'},
+ {match:/solar|renewable|energy|electricity|power/i,url:'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1000&q=82',alt:'Solar panels generating renewable energy'},
+ {match:/trade|export|import|market|economy|finance/i,url:'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1000&q=82',alt:'Modern commercial and financial district'},
+ {match:/industry|manufactur|factory|engineering|infrastructure/i,url:'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1000&q=82',alt:'Industrial engineering and manufacturing'},
+ {match:/policy|government|governance|parliament|diplomac|summit/i,url:'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=1000&q=82',alt:'Government and public policy institutions'},
+ {match:/education|student|university|school|learning/i,url:'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1000&q=82',alt:'Students learning in a classroom'},
+ {match:/culture|heritage|history|arts|literature/i,url:'https://images.unsplash.com/photo-1516979187457-637abb4f935b?auto=format&fit=crop&w=1000&q=82',alt:'Books and cultural knowledge'},
+ {match:/cyber|security|privacy|digital|data/i,url:'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1000&q=82',alt:'Cybersecurity and digital systems'},
+ {match:/internet|network|telecom|6g|5g|connectivity/i,url:'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1000&q=82',alt:'Global digital connectivity network'},
+ {match:/agri|farm|food|rural|water/i,url:'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=82',alt:'Agriculture and cultivated fields'},
+ {match:/ocean|marine|coast|fisheries/i,url:'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=1000&q=82',alt:'Ocean and marine environment'},
+ {match:/transport|rail|road|mobility|logistics/i,url:'https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=1000&q=82',alt:'Rail transport and public infrastructure'},
+ {match:/urban|city|housing|architecture/i,url:'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=1000&q=82',alt:'Contemporary urban architecture'},
+ {match:/research|science|discovery|innovation/i,url:'https://images.unsplash.com/photo-1581092795360-fd1ca04f0952?auto=format&fit=crop&w=1000&q=82',alt:'Researchers working on a scientific project'},
+ {match:/society|community|people|development/i,url:'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1000&q=82',alt:'Community gathering and social participation'},
+ {match:/business|startup|entrepreneur|company/i,url:'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1000&q=82',alt:'Modern workplace and business collaboration'},
+ {match:/world|global|international|geopolitic/i,url:'https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?auto=format&fit=crop&w=1000&q=82',alt:'Globe representing international affairs'},
+ {match:/history|archaeology|monument|heritage/i,url:'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1000&q=82',alt:'Historic architecture and heritage'},
+ {match:/food|nutrition|dairy|agriculture/i,url:'https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=1000&q=82',alt:'Rural landscape and agricultural production'},
+ {match:/water|river|rain|flood/i,url:'https://images.unsplash.com/photo-1437482078695-73f5ca6c96e2?auto=format&fit=crop&w=1000&q=82',alt:'Freshwater landscape and river system'},
+ {match:/space|rocket|launch|mission/i,url:'https://images.unsplash.com/photo-1517976487492-5750f3195933?auto=format&fit=crop&w=1000&q=82',alt:'Rocket launch and space exploration'},
+ {match:/law|justice|rights|constitution/i,url:'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=1000&q=82',alt:'Legal system and justice'},
+ {match:/tourism|travel|destination/i,url:'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1000&q=82',alt:'Travel destination and landscape'},
+ {match:/sport|athlete|fitness/i,url:'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1000&q=82',alt:'Outdoor activity and sport'},
+ {match:/technology|digital|computing|software/i,url:'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1000&q=82',alt:'Technology team collaborating on digital systems'},
+ {match:/economy|industry|business|investment/i,url:'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1000&q=82',alt:'Professional workspace and enterprise activity'}
 ];
-function articleImage(a){
- const source=imagePath(a.image),text=[a.title,a.section,a.summary,a.tags].flat().join(' ');
- const fallback=editorialImageMap.find(x=>x.match.test(text))||editorialImageMap[1];
- return {source:source||fallback.url,fallback:fallback.url,alt:fallback.alt};
-}
 function imagePath(value){if(!value)return '';if(/^https:\/\//i.test(value)||value.startsWith('/'))return value;if(value.startsWith('../'))return value;return '../Images/Articles/'+value}
+function assignArticleImages(articles){
+ const used=new Set(),assignments=new Map();
+ for(const article of articles){
+  const text=[article.title,article.section,article.summary,article.tags].flat().join(' ');
+  const existing=imagePath(article.image);
+  let primary=existing&&!used.has(existing)?existing:'';
+  if(primary)used.add(primary);
+  const candidates=editorialImagePool.filter(item=>item.match.test(text));
+  const ordered=[...candidates,...editorialImagePool.filter(item=>!candidates.includes(item))];
+  if(!primary){
+   const chosen=ordered.find(item=>!used.has(item.url));
+   if(chosen){primary=chosen.url;used.add(chosen.url);}
+  }
+  const backupItem=ordered.find(item=>!used.has(item.url));
+  const backup=backupItem?.url||'';
+  if(backup)used.add(backup);
+  assignments.set(article.id||article.slug,{source:primary,fallback:backup,alt:(ordered.find(item=>item.url===primary)||ordered[0])?.alt||article.title});
+ }
+ return assignments;
+}
 function render(){
  const query=document.getElementById('q').value.trim(),terms=termsFor(query),phrase=normalise(query);
  const sec=document.getElementById('section').value;
@@ -162,11 +202,12 @@ function render(){
  }
 }
 function renderArticles(items,terms){
- const grid=document.getElementById('grid');
- grid.innerHTML=items.slice(0,60).map(({a})=>{
-  const href='article.html?slug='+encodeURIComponent(a.slug||''),visual=articleImage(a),img=visual.source,category=sectionLabel(a.section||'General'),sourceCount=Number(a.source_count|| (Array.isArray(a.sources)?a.sources.length:0));
+ const grid=document.getElementById('grid'),visible=items.slice(0,60),visuals=assignArticleImages(visible.map(({a})=>a));
+ grid.innerHTML=visible.map(({a})=>{
+  const href='article.html?slug='+encodeURIComponent(a.slug||''),visual=visuals.get(a.id||a.slug)||{},img=visual.source,category=sectionLabel(a.section||'General'),sourceCount=Number(a.source_count|| (Array.isArray(a.sources)?a.sources.length:0));
   const date=dateLabel(a.published_at||a.date),meta=[date,sourceCount?sourceCount+' sources':''].filter(Boolean).join(' · ');
-  return '<article class="article-card"><a class="article-card-image'+(img?'':' image-missing')+'" href="'+href+'" aria-label="Read '+esc(a.title)+'">'+(img?'<img src="'+esc(img)+'" alt="'+esc(visual.alt||a.title)+'" loading="lazy" onerror="if(this.dataset.fallbackTried){this.remove();this.parentElement.classList.add(\'image-missing\')}else{this.dataset.fallbackTried=1;this.src=\''+esc(visual.fallback)+'\'}">':'')+'</a><div class="article-card-body"><div class="article-card-meta"><span>'+esc(category)+'</span><span>•</span><span>'+esc(a.type||'Article')+'</span></div><h3><a href="'+href+'">'+esc(a.title)+'</a></h3><p class="article-card-summary">'+esc(makeSnippet(a,terms)||a.summary||'Explore this article from BHARAT FRONTIERS.')+'</p><div class="article-card-footer">'+(meta?'<span>'+esc(meta)+'</span>':'')+'<a href="'+href+'">Read article →</a></div></div></article>';
+  const image=img?'<img src="'+esc(img)+'" alt="'+esc(visual.alt||a.title)+'" loading="lazy" onerror="if(this.dataset.fallbackTried||!this.dataset.uniqueFallback){this.remove();this.parentElement.classList.add(\'image-missing\')}else{this.dataset.fallbackTried=1;this.src=this.dataset.uniqueFallback}" data-unique-fallback="'+esc(visual.fallback||'')+'">':'';
+  return '<article class="article-card"><a class="article-card-image'+(img?'':' image-missing')+'" href="'+href+'" aria-label="Read '+esc(a.title)+'">'+image+'</a><div class="article-card-body"><div class="article-card-meta"><span>'+esc(category)+'</span><span>•</span><span>'+esc(a.type||'Article')+'</span></div><h3><a href="'+href+'">'+esc(a.title)+'</a></h3><p class="article-card-summary">'+esc(makeSnippet(a,terms)||a.summary||'Explore this article from BHARAT FRONTIERS.')+'</p><div class="article-card-footer">'+(meta?'<span>'+esc(meta)+'</span>':'')+'<a href="'+href+'">Read article →</a></div></div></article>';
  }).join('')||'<div class="article-empty">No matching articles. Website page matches, if any, are shown above.</div>';
 }
 async function loadSitePages(){
