@@ -61,7 +61,7 @@ jobs:
               html = Path(page).read_text(encoding="utf-8")
               for index, match in enumerate(re.finditer(r"<script\b([^>]*)>([\s\S]*?)</script>", html, re.I)):
                   attributes, source = match.groups()
-                  script_type = re.search(r"""\\btype\\s*=\\s*["']([^"']+)["']""", attributes, re.I)
+                  script_type = re.search(r"""\btype\s*=\s*["']([^"']+)["']""", attributes, re.I)
                   if script_type and script_type.group(1).lower() not in ("text/javascript", "application/javascript", "module"):
                       continue
                   if not source.strip():
