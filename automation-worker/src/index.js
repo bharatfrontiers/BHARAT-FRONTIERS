@@ -100,6 +100,20 @@ async function mapWithConcurrency(items, concurrency, worker) {
   return results;
 }
 
+async function archiveExpiredNews(db) {
+  const now = nowIso();
+  const result = await db.prepare(
+    `UPDATE articles
+     SET status='archived', featured=0, updated_at=?
+     WHERE status='published'
+       AND source_gate IN ('verified','publisher_eligible')
+       AND type IN ('news','news-analysis')
+       AND published_at IS NOT NULL
+       AND julianday(published_at) < julianday('now','-30 days')`
+  ).bind(now).run();
+  return Number(result.meta?.changes || 0);
+}
+
 async function retryPendingPublications(env, summary, publishedCategories) {
   const rows = await env.DB.prepare(
     `SELECT id,slug,title,section FROM articles
@@ -168,6 +182,7 @@ async function runDiscovery(env, scheduledTime) {
     blocked_or_failed: [],
     fallback_editorials_attempted: 0,
     fallback_editorials_published: 0,
+    archived_articles: 0,
     pending_drafts_checked: 0,
     pending_drafts_recovered: 0,
     published: []
@@ -176,6 +191,7 @@ async function runDiscovery(env, scheduledTime) {
   try {
     const candidates = [];
     const publishedCategories = new Set();
+    summary.archived_articles = await archiveExpiredNews(db);
     // Recover recent drafts whose earlier publication request failed. Their
     // stored source URLs would otherwise be treated as duplicates on later runs.
     await retryPendingPublications(env, summary, publishedCategories);
@@ -262,53 +278,54 @@ async function runDiscovery(env, scheduledTime) {
       }
     }
 
-    // Ensure category coverage: when discovery yields no publishable item,
-    // create a clearly labelled source-free opinion editorial, not fabricated news.
-    for (const category of CATEGORIES) {
-      if (publishedCategories.has(category.slug)) continue;
+    // If no current source-backed item can be published, publish at most one
+    // clearly labelled research-informed perspective for the day. Never fill
+    // every category with repetitive unsourced editorials.
+    if (summary.articles_published === 0) {
+      const dayIndex = Math.floor(Date.now() / 86400000) % CATEGORIES.length;
+      const category = CATEGORIES[dayIndex];
       const recent = await db.prepare(
         "SELECT id FROM articles WHERE section=? AND status='published' AND published_at >= datetime('now','-24 hours') LIMIT 1"
       ).bind(category.slug).first();
-      if (recent) continue;
-
-      summary.fallback_editorials_attempted++;
-      const generated = await sitePost(env, "/api/generate-article", {
-        topic: `${category.name}: a research-informed perspective on enduring challenges and future directions`,
-        section: category.slug,
-        type: "opinion",
-        editorial_mode: "original_perspective",
-        sources: []
-      });
-      if (!generated.ok || !generated.data.article?.id) {
-        summary.blocked_or_failed.push({
-          category: category.slug,
-          stage: "original-editorial-generation",
-          reason: generated.data.error || `HTTP ${generated.status}`,
-          details: generated.data.diagnostic || null
+      if (!recent) {
+        summary.fallback_editorials_attempted++;
+        const generated = await sitePost(env, "/api/generate-article", {
+          topic: `${category.name}: a research-informed perspective on enduring challenges and future directions`,
+          section: category.slug,
+          type: "opinion",
+          editorial_mode: "original_perspective",
+          sources: []
         });
-        continue;
-      }
-
-      summary.articles_generated++;
-      const article = generated.data.article;
-      const published = await sitePost(env, "/api/publish-article", { id: article.id });
-      if (published.ok && published.data.status === "published") {
-        summary.articles_published++;
-        summary.fallback_editorials_published++;
-        summary.published.push({
-          id: article.id,
-          slug: article.slug,
-          title: article.title,
-          category: category.slug,
-          editorial_mode: "original_perspective"
-        });
-      } else {
-        summary.blocked_or_failed.push({
-          category: category.slug,
-          article_id: article.id,
-          stage: "original-editorial-publication",
-          reason: published.data.error || `HTTP ${published.status}`
-        });
+        if (!generated.ok || !generated.data.article?.id) {
+          summary.blocked_or_failed.push({
+            category: category.slug,
+            stage: "original-editorial-generation",
+            reason: generated.data.error || `HTTP ${generated.status}`,
+            details: generated.data.diagnostic || null
+          });
+        } else {
+          summary.articles_generated++;
+          const article = generated.data.article;
+          const published = await sitePost(env, "/api/publish-article", { id: article.id });
+          if (published.ok && published.data.status === "published") {
+            summary.articles_published++;
+            summary.fallback_editorials_published++;
+            summary.published.push({
+              id: article.id,
+              slug: article.slug,
+              title: article.title,
+              category: category.slug,
+              editorial_mode: "original_perspective"
+            });
+          } else {
+            summary.blocked_or_failed.push({
+              category: category.slug,
+              article_id: article.id,
+              stage: "original-editorial-publication",
+              reason: published.data.error || `HTTP ${published.status}`
+            });
+          }
+        }
       }
     }
 
