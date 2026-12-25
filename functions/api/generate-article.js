@@ -155,7 +155,7 @@ export async function onRequestPost(context) {
       messages: [
         { role: "system", content: "Return valid JSON only. Do not invent evidence." },
         { role: "user", content: `${isOriginalPerspective
-          ? `Write an original, category-specific opinion article about: ${topic}. No current sources were found, so do NOT present this as news or claim a recent development. Use durable, widely established general knowledge only. Focus on analysis, trade-offs, practical implications, unanswered questions and plausible future directions. Do not invent statistics, dates, named events, quotations, research findings or citations. Clearly distinguish general background from the author's analysis. Avoid specific factual claims that would require current verification. End with the exact final heading <h2>Author: Shravan Chandra Geerlapally's Perspective</h2>, followed by a short paragraph explicitly labelled as the author's perspective.`
+          ? `Write an original, category-specific opinion article about: ${topic}. No current sources were found, so do NOT present this as news or claim a recent development. Use durable, widely established general knowledge only. Focus on analysis, trade-offs, practical implications, unanswered questions and plausible future directions. Do not invent statistics, dates, named events, quotations, research findings or citations. Clearly distinguish general background from the author's analysis. Avoid specific factual claims that would require current verification. End with the exact final heading <h2>Author's Perspective - Shravanchandra G</h2>, followed by a short paragraph explicitly labelled as the author's perspective.`
           : body.editorial_mode === "original_scientific_story"
             ? `Write an original research-informed scientific editorial about: ${topic}. This is NOT breaking news and must not imply a new experiment or a result produced by Bharat Frontiers. Use only the supplied peer-reviewed/open-access research text. Distinguish established findings from interpretation, limitations, unresolved questions and proposed future directions. Explain why the evidence matters in plain language without overstating clinical, commercial or policy readiness. Do not invent statistics, sample sizes, dates, quotations, findings or references. End the article with the exact heading <h2>Author's Perspective - Shravanchandra G</h2>. This must be the final section heading, and its text must clearly label interpretation as perspective, not established evidence.`
             : `Write an original, neutral editorial summary about: ${topic}. Use only the supplied source text. Do not reproduce source wording or copy article passages; paraphrase and attribute. Keep any direct quotation from one source under 25 words.`} Return JSON with title, subtitle, summary, content_html. Use <h2> headings and <p> paragraphs. ${isOriginalPerspective ? "Do not add source markers or a references list." : "Every factual paragraph MUST end with source markers such as [1] or [1][2], and every marker must refer to a supplied source. Do not include uncited factual paragraphs. No references outside the supplied sources."}\\n\\n${evidenceBundle}` }
@@ -230,7 +230,7 @@ export async function onRequestPost(context) {
     const headings = [...contentHtml.matchAll(/<h2>([\s\S]*?)<\/h2>/gi)];
     const finalHeading = textOnly(headings.at(-1)?.[1] || "");
     if (!draft.title || paragraphs.length < 3 ||
-        finalHeading !== "Author: Shravan Chandra Geerlapally's Perspective" ||
+        finalHeading !== "Author's Perspective - Shravanchandra G" ||
         paragraphs.some(p => p.source_numbers.length)) {
       return json({ error: "Original editorial rejected: it must contain at least three paragraphs, no fabricated source markers, and the exact final author-perspective heading." }, 422);
     }
@@ -265,7 +265,7 @@ export async function onRequestPost(context) {
       ? `Research-informed scientific editorial. ${draft.subtitle || ""}`.trim()
       : draft.subtitle || ""),
     String(body.section || "technology"), String(body.type || "feature"),
-    isOriginalPerspective ? "Shravan Chandra Geerlapally" : "BHARAT FRONTIERS Editorial Desk",
+    isOriginalPerspective ? "Shravanchandra G" : "BHARAT FRONTIERS Editorial Desk",
     null, String(draft.summary || ""),
     String(body.image || ""), contentHtml, "[]",
     isOriginalPerspective ? "editorial_opinion" : "publisher_eligible", "draft", 0,

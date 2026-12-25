@@ -118,8 +118,8 @@ export async function onRequestPost(context) {
     const headings = [...String(article.content_html || "").matchAll(/<h2>([\s\S]*?)<\/h2>/gi)];
     const finalHeading = String(headings.at(-1)?.[1] || "").replace(/<[^>]+>/g, " ").trim();
     if (paragraphs.length < 3 ||
-        finalHeading !== "Author: Shravan Chandra Geerlapally's Perspective" ||
-        article.author !== "Shravan Chandra Geerlapally") {
+        finalHeading !== "Author's Perspective - Shravanchandra G" ||
+        article.author !== "Shravanchandra G") {
       return json({ error: "Publication blocked: original editorial failed author attribution or structure checks." }, 422);
     }
     const now = new Date().toISOString();
@@ -134,7 +134,7 @@ export async function onRequestPost(context) {
       ok: true, id, slug: article.slug, status: "published",
       published_at: now, publication_basis: "original_editorial_opinion",
       source_count: 0, independent_fact_verification: "not_applicable_opinion",
-      editorial_label: "Author: Shravan Chandra Geerlapally's Perspective"
+      editorial_label: "Author's Perspective - Shravanchandra G"
     });
   }
 
