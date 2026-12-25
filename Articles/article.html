@@ -75,7 +75,7 @@ async function load(){
  try{const r=await fetch('../api/articles?slug='+encodeURIComponent(slug));if(r.ok)payload=await r.json()}catch{}
  if(!payload?.article){
    const a=await fallbackData();
-   if(!a || a.status!=='published' || !(a.source_gate==='editorial_opinion' || (Array.isArray(a.sources)&&a.sources.length))){
+   if(!a || !['published','archived'].includes(a.status) || !(a.source_gate==='editorial_opinion' || (Array.isArray(a.sources)&&a.sources.length))){
      document.getElementById('article').innerHTML='<h1>Article unavailable</h1><p>This story is not currently available. Please return to the Articles section for published coverage.</p>';
      return;
    }
@@ -89,7 +89,7 @@ async function load(){
  const image=a.image?String(a.image):'';
  document.getElementById('article').innerHTML=`
    <header class="article-header">
-    <div class="article-eyebrow">${esc(a.section||'')} · ${esc(a.type||'')} ${a.source_gate==='editorial_opinion'?'· COMMENTARY':''}</div>
+    <div class="article-eyebrow">${esc(a.section||'')} · ${esc(a.type||'')} ${a.status==='archived'?'· ARCHIVED':''} ${a.source_gate==='editorial_opinion'?'· COMMENTARY':''}</div>
     <h1>${esc(a.title)}</h1>
     ${a.subtitle?`<p class="article-dek">${esc(a.subtitle)}</p>`:''}
     <p class="article-dek">${esc(a.summary||'')}</p>
