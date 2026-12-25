@@ -27,6 +27,23 @@
     <link rel="stylesheet" href="./style.css">
 
 <style>
+/* Never expose hard-coded legacy story cards while the live feed is loading or unavailable. */
+body.home-feed-pending .section-strip,
+body.home-feed-pending .daily-content-feature,
+body.home-feed-pending .lead-section,
+body.home-feed-pending .latest-section,
+body.home-feed-pending .research-section,
+body.home-feed-pending #science,
+body.home-feed-pending #technology,
+body.home-feed-pending .compact-sections,
+body.home-feed-unavailable .section-strip,
+body.home-feed-unavailable .daily-content-feature,
+body.home-feed-unavailable .latest-section,
+body.home-feed-unavailable .research-section,
+body.home-feed-unavailable #science,
+body.home-feed-unavailable #technology,
+body.home-feed-unavailable .compact-sections { display:none !important; }
+body.home-feed-unavailable .lead-section { display:block !important; }
 .daily-content-feature{background:#f4f3ef;border-bottom:1px solid #d6d6d6;border-top:1px solid #d6d6d6}
 .daily-content-inner{display:grid;grid-template-columns:190px minmax(0,1fr) auto;align-items:center;gap:24px;padding:22px 0}
 .daily-content-label{font-size:.72rem;font-weight:800;letter-spacing:.13em;color:#8a4314}
@@ -39,7 +56,7 @@
 
 </head>
 
-<body>
+<body class="home-feed-pending">
 
 <!-- =========================================================
      TOP UTILITY BAR
@@ -1198,9 +1215,12 @@
     bySlug.set(a.slug,{...(bySlug.get(a.slug)||{}),...a});
   });
   render([...bySlug.values()]);
+  document.body.classList.remove('home-feed-pending');
  }).catch(error=>{
-  const rail=document.querySelector('.top-stories');
-  if(rail)rail.innerHTML='<div class="rail-heading"><h2>Top Stories</h2><span></span></div><p>Published stories are temporarily unavailable. Browse the <a href="./Articles/index.html">Knowledge Library</a>.</p>';
+  document.body.classList.remove('home-feed-pending');
+  document.body.classList.add('home-feed-unavailable');
+  const lead=document.querySelector('.lead-section .site-shell');
+  if(lead)lead.innerHTML='<div class="section-heading"><div><span class="section-kicker">LATEST</span><h2>Published stories are temporarily unavailable</h2><p>Please visit the Knowledge Library to browse available articles.</p></div><a href="./Articles/index.html" class="section-link">Open Knowledge Library →</a></div>';
   console.error('Homepage article feeds unavailable.',error);
  });
 })();
