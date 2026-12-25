@@ -277,9 +277,8 @@ button {
     display: flex;
     align-items: stretch;
     justify-content: flex-start;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    overflow: visible;
 }
 
 .navigation-inner > a {
