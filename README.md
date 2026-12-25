@@ -86,10 +86,11 @@ Production is the only supported publishing environment. Preview-specific Worker
 
 The scheduled runner is a separate Cloudflare Worker because Pages Functions do not receive Worker Cron Trigger events directly.
 
-- The configured discovery schedule is every three hours (`0 */3 * * *`, UTC).
-- The configured daily editorial report schedule is 03:30 UTC (09:00 India Standard Time); reports are stored in `editorial_reports`.
-- The Worker rotates through all **15 public editorial categories** in overlapping groups of up to seven per three-hour run: Research, Technology, Education, Society, Culture, Technology & Innovation, Environment, Economy, Science, Health, India, World, Policy, Business, and Explainers.
-- It scans a rotating group of up to seven categories per run and generates/publishes at most one new article per three-hour run to constrain volume and AI spend. Across successive runs, the full 15-category taxonomy is revisited.
+- The configured discovery and publishing schedule is daily at 18:30 UTC (00:00–01:00 Asia/Kolkata). The daily editorial report is written after the run and stored in `editorial_reports`.
+- Each run scans all **15 public editorial categories**: Research, Technology, Education, Society, Culture, Technology & Innovation, Environment, Economy, Science, Health, India, World, Policy, Business, and Explainers.
+- The Worker may publish at most one source-backed article per category in a run, subject to fresh eligible sources and publication checks. It does not guarantee a fixed article count.
+- If no source-backed article can be published across the run, it may publish at most one clearly labelled research-informed perspective. It must not fill every category with repetitive source-free editorials.
+- At the start of each run, source-backed `news` and `news-analysis` articles older than 30 days are moved to `archived` status. Evergreen explainers, features, analysis and opinion pieces are not automatically archived by age. Across successive runs, the full 15-category taxonomy is revisited.
 - It skips source URLs already present in the sources table.
 - It calls the article-generation endpoint and then the publisher-eligibility publication endpoint. A failed structural or publisher-eligibility check leaves the article unpublished.
 - After successful publication, it requests monthly issue assembly.
