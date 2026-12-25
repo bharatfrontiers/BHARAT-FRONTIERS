@@ -1188,14 +1188,21 @@
   const ticker=document.querySelector('.section-strip-track');
   if(ticker)ticker.innerHTML=valid.slice(0,2).map((a,i)=>(i?'<span>•</span>':'')+'<a href="'+articleUrl(a)+'">'+esc(a.title)+'</a>').join('');
  };
- fetch('./api/articles?status=published&limit=100&offset=0',{cache:'no-store'})
-  .then(r=>{if(!r.ok)throw new Error('Live article feed unavailable');return r.json();})
-  .then(data=>render(Array.isArray(data.articles)?data.articles:[]))
-  .catch(error=>{
-   const rail=document.querySelector('.top-stories');
-   if(rail)rail.innerHTML='<div class="rail-heading"><h2>Top Stories</h2><span></span></div><p>Live stories are temporarily unavailable. Browse the <a href="./Articles/index.html">Knowledge Library</a>.</p>';
-   console.error('Homepage live article feed unavailable.',error);
+ Promise.all([
+  fetch('./api/articles?status=published&limit=500&offset=0',{cache:'no-store'}).then(r=>r.ok?r.json():{articles:[]}).catch(()=>({articles:[]})),
+  fetch('./Data/articles.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[])
+ ]).then(([live,archive])=>{
+  const bySlug=new Map();
+  [...(Array.isArray(archive)?archive:[]),...(Array.isArray(live.articles)?live.articles:[])].forEach(a=>{
+   if(a&&a.slug&&a.status==='published'&&['verified','publisher_eligible','editorial_opinion'].includes(a.source_gate))
+    bySlug.set(a.slug,{...(bySlug.get(a.slug)||{}),...a});
   });
+  render([...bySlug.values()]);
+ }).catch(error=>{
+  const rail=document.querySelector('.top-stories');
+  if(rail)rail.innerHTML='<div class="rail-heading"><h2>Top Stories</h2><span></span></div><p>Published stories are temporarily unavailable. Browse the <a href="./Articles/index.html">Knowledge Library</a>.</p>';
+  console.error('Homepage article feeds unavailable.',error);
+ });
 })();
 </script>
 
