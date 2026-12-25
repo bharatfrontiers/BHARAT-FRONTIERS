@@ -27,7 +27,7 @@ export async function onRequestGet(context){
 
   if(slug){
     const article=await context.env.DB.prepare(
-      `SELECT * FROM articles WHERE slug=? AND status='published' AND source_gate IN ('verified','publisher_eligible','editorial_opinion')`
+      `SELECT * FROM articles WHERE slug=? AND status IN ('published','archived') AND source_gate IN ('verified','publisher_eligible','editorial_opinion')`
     ).bind(slug).first();
     if(!article) return json({error:"Article not found or publication eligibility requirements are incomplete"},404);
 
@@ -48,6 +48,7 @@ export async function onRequestGet(context){
     return json({article:{...applyEditorialCorrections(article),more_info:moreInfo,sources:src.results||[]},related:(related.results||[]).map(applyEditorialCorrections)});
   }
 
+  const requestedStatus=u.searchParams.get("status")==="archived"?"archived":"published";
   const requestedLimit=Number(u.searchParams.get("limit")||100);
   const requestedOffset=Number(u.searchParams.get("offset")||0);
   const limit=Number.isFinite(requestedLimit)?Math.min(500,Math.max(1,Math.floor(requestedLimit))):100;
@@ -58,14 +59,14 @@ export async function onRequestGet(context){
               a.image,a.status,a.featured,a.issue,a.source_gate,
               (SELECT COUNT(*) FROM sources s WHERE s.article_id=a.id) AS source_count
        FROM articles a
-       WHERE a.status='published' AND a.source_gate IN ('verified','publisher_eligible','editorial_opinion')
+       WHERE a.status=? AND a.source_gate IN ('verified','publisher_eligible','editorial_opinion')
        ORDER BY a.published_at DESC,a.created_at DESC
        LIMIT ? OFFSET ?`
-    ).bind(limit,offset).all(),
+    ).bind(requestedStatus,limit,offset).all(),
     context.env.DB.prepare(
       `SELECT COUNT(*) AS total FROM articles
-       WHERE status='published' AND source_gate IN ('verified','publisher_eligible','editorial_opinion')`
-    ).first()
+       WHERE status=? AND source_gate IN ('verified','publisher_eligible','editorial_opinion')`
+    ).bind(requestedStatus).first()
   ]);
 
   const articles=(rows.results||[]).map(applyEditorialCorrections);
