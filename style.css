@@ -276,9 +276,14 @@ button {
     min-height: 52px;
     display: flex;
     align-items: stretch;
-    justify-content: center;
+    justify-content: flex-start;
     overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: none;
+}
+
+.navigation-inner > a {
+    flex: 0 0 auto;
 }
 
 .navigation-inner::-webkit-scrollbar {
