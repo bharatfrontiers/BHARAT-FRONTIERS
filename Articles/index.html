@@ -253,23 +253,32 @@ async function loadSitePages(){
  return loaded;
 }
 (async()=>{
+ let liveArticles=[],localArticles=[];
  try{
-  all=[];
   let offset=0;
   for(let page=0;page<100;page++){
    const live=await fetch('../api/articles?status=published&limit=100&offset='+offset,{cache:'no-store'});
-   if(!live.ok)throw new Error('Published article API unavailable');
-   const data=await live.json();
-   const batch=Array.isArray(data.articles)?data.articles:[];
-   all.push(...batch);
+   if(!live.ok)break;
+   const data=await live.json(),batch=Array.isArray(data.articles)?data.articles:[];
+   liveArticles.push(...batch);
    if(!data.has_more||!batch.length)break;
    offset+=batch.length;
   }
-  if(!all.length)throw new Error('No published articles returned');
-  all.sort((a,b)=>(Date.parse(b.published_at||b.date)||0)-(Date.parse(a.published_at||a.date)||0));
- }catch(error){
-  try{const fallback=await fetch('../Data/articles.json');if(!fallback.ok)throw new Error('Article archive unavailable');const data=await fallback.json();all=Array.isArray(data)?data.filter(a=>a.status==='published'&&isPublicationEligible(a)):[]}
-  catch(fallbackError){document.getElementById('count').textContent='Unable to load';document.getElementById('grid').innerHTML='<div class="article-empty">The article library is temporarily unavailable. Please try again later.</div>';return}
+ }catch(error){console.warn('Live article feed unavailable; using the local archive.',error);}
+ try{
+  const local=await fetch('../Data/articles.json',{cache:'no-store'});
+  if(local.ok)localArticles=await local.json();
+ }catch(error){console.warn('Local article archive unavailable.',error);}
+ const bySlug=new Map();
+ [...(Array.isArray(localArticles)?localArticles:[]),...liveArticles].forEach(a=>{
+  if(a&&a.slug&&a.status==='published'&&isPublicationEligible(a))
+   bySlug.set(a.slug,{...(bySlug.get(a.slug)||{}),...a});
+ });
+ all=[...bySlug.values()].sort((a,b)=>(Date.parse(b.published_at||b.date)||0)-(Date.parse(a.published_at||a.date)||0));
+ if(!all.length){
+  document.getElementById('count').textContent='No published articles available';
+  document.getElementById('grid').innerHTML='<div class="article-empty">The article library is temporarily unavailable. Please try again later.</div>';
+  return;
  }
  sitePages=await loadSitePages();
  let taxonomy=[];try{const r=await fetch('../Data/categories.json',{cache:'no-cache'});if(r.ok)taxonomy=await r.json();}catch{};
