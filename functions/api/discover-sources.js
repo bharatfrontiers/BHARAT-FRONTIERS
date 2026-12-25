@@ -10,6 +10,7 @@ const TRUSTED = [
   { domain: "pib.gov.in", type: "government" },
   { domain: "niti.gov.in", type: "government" },
   { domain: "education.gov.in", type: "government" },
+  { domain: "aicte-india.org", type: "government" },
   { domain: "dos.gov.in", type: "government" },
   { domain: "drdo.gov.in", type: "primary" },
   { domain: "csir.res.in", type: "research" },

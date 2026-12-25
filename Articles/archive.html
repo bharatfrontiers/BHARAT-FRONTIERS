@@ -60,5 +60,6 @@ const dateLabel=s=>{if(!s)return '';const d=new Date(s);return Number.isNaN(d.ge
  grid.innerHTML=rows.length?rows.map(a=>'<article class="archive-card"><div class="meta">'+esc(a.section||'Article')+' · '+esc(dateLabel(a.published_at||a.date))+'</div><h3><a href="article.html?slug='+encodeURIComponent(a.slug)+'">'+esc(a.title)+'</a></h3><p>'+esc(a.summary||'')+'</p><a href="article.html?slug='+encodeURIComponent(a.slug)+'">Read archived article →</a></article>').join(''):'<div class="archive-empty">No archived articles are available yet.</div>';
 })();
 </script>
+<script src="/page-navigation.js" defer></script>
 </body>
 </html>

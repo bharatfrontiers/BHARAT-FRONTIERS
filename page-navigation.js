@@ -26,6 +26,28 @@ const current=pages.findIndex(p=>p.path===path);
 const style=document.createElement("style");
 style.textContent=".bf-page-navigation{max-width:1180px;margin:38px auto 0;padding:22px 24px;border-top:1px solid #d8d5ce;display:flex;align-items:center;justify-content:space-between;gap:16px;font-family:Arial,sans-serif}.bf-page-navigation a{display:flex;align-items:center;gap:10px;max-width:48%;padding:12px 16px;border:1px solid #d8d5ce;background:#fff;color:#23343d;text-decoration:none;font-size:13px;font-weight:700;line-height:1.4;transition:background .18s,border-color .18s}.bf-page-navigation a:hover{background:#fff8f1;border-color:#bd6b32}.bf-page-navigation a[aria-disabled=true]{visibility:hidden}.bf-page-navigation a span{display:block;color:#9b5427;font-size:10px;letter-spacing:.12em;text-transform:uppercase}.bf-page-navigation .bf-next{text-align:right;margin-left:auto}@media(max-width:600px){.bf-page-navigation{padding:18px 14px;gap:8px}.bf-page-navigation a{padding:10px;font-size:12px}.bf-page-navigation a span{font-size:9px}}";
 document.head.appendChild(style);
+
+// Add Education immediately after Home in every public primary navigation.
+function ensureEducationTab(){
+ const educationPage=path.startsWith("/Education/");
+ document.querySelectorAll(".navigation-inner,.main-nav,.site-nav").forEach(nav=>{
+  const links=[...nav.querySelectorAll("a")];
+  const home=links.find(a=>a.textContent.trim().toLowerCase()==="home");
+  if(!home)return;
+  let education=links.find(a=>a.textContent.trim().toLowerCase()==="education" || (a.getAttribute("href")||"").toLowerCase().includes("/education"));
+  if(!education){
+   education=document.createElement("a");
+   education.href="/Education/";
+   education.textContent="Education";
+   home.insertAdjacentElement("afterend",education);
+  }else education.href="/Education/";
+  if(educationPage){
+   education.classList.add("active");
+   education.setAttribute("aria-current","page");
+  }
+ });
+}
+ensureEducationTab();
 function addNavigation(previous,next){
  if(document.querySelector(".bf-page-navigation"))return;
  const nav=document.createElement("nav");nav.className="bf-page-navigation";nav.setAttribute("aria-label","Page navigation");

@@ -199,7 +199,9 @@ async function runDiscovery(env, scheduledTime) {
     // Scan all categories with bounded concurrency. A timeout or rejected
     // request in one category must not cancel discovery for the others.
     const discoveryResults = await mapWithConcurrency(CATEGORIES, 4, async category => {
-      const topic = `${category.name} India latest developments`;
+      const topic = category.slug === "education"
+        ? "India education policy and institutions: NCERT curriculum and Continuous and Comprehensive Evaluation (CCE) in school education; NEP 2020 school reforms; UGC regulations and higher education; AICTE technical education, approvals and accreditation; official notifications, implementation and outcomes"
+        : `${category.name} India latest developments`;
       try {
         const discovered = await sitePost(env, "/api/discover-sources", { topic });
         return { category, topic, discovered };
