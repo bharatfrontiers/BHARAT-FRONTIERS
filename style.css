@@ -285,6 +285,17 @@ button {
     flex: 0 0 auto;
 }
 
+/* Give the primary navigation its own wider canvas so every label,
+   including Digital Edition, has room on desktop screens. */
+.navigation .site-shell.navigation-inner {
+    width: calc(100% - 32px);
+    max-width: 1800px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin-inline: auto;
+}
+
 .navigation-inner::-webkit-scrollbar {
     display: none;
 }
