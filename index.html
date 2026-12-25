@@ -1127,7 +1127,7 @@
   return '<article class="story-card"><a href="'+href+'" class="card-image-link"><div class="card-image"><img src="'+esc(img)+'" alt="" loading="lazy"></div></a><div class="story-kicker">'+esc(category)+'</div><h3><a href="'+href+'">'+esc(a.title)+'</a></h3><p>'+esc(a.summary||'')+'</p><div class="story-meta">'+esc(category)+' · '+esc(date(a.published_at))+'</div></article>';
  };
  const render=articles=>{
-  const valid=articles.filter(a=>a&&a.slug&&a.status==='published'&&['verified','publisher_eligible','editorial_opinion'].includes(a.source_gate))
+  const valid=articles.filter(a=>a&&a.slug&&a.status==='published'&&(['verified','publisher_eligible','editorial_opinion'].includes(a.source_gate)||(Array.isArray(a.sources)&&a.sources.some(s=>s&&s.verified!==0))))
    .sort((a,b)=>(Date.parse(b.published_at)||0)-(Date.parse(a.published_at)||0));
   if(!valid.length)throw new Error('No eligible published stories were returned');
   const lead=valid[0],leadNode=document.querySelector('.lead-story');
@@ -1194,7 +1194,7 @@
  ]).then(([live,archive])=>{
   const bySlug=new Map();
   [...(Array.isArray(archive)?archive:[]),...(Array.isArray(live.articles)?live.articles:[])].forEach(a=>{
-   if(a&&a.slug&&a.status==='published'&&['verified','publisher_eligible','editorial_opinion'].includes(a.source_gate))
+   if(a&&a.slug&&a.status==='published'&&(['verified','publisher_eligible','editorial_opinion'].includes(a.source_gate)||(Array.isArray(a.sources)&&a.sources.some(s=>s&&s.verified!==0))))
     bySlug.set(a.slug,{...(bySlug.get(a.slug)||{}),...a});
   });
   render([...bySlug.values()]);
