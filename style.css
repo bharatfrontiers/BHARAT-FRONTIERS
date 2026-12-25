@@ -288,8 +288,9 @@ button {
 /* Give the primary navigation its own wider canvas so every label,
    including Digital Edition, has room on desktop screens. */
 .navigation .site-shell.navigation-inner {
-    width: calc(100% - 32px);
-    max-width: 1800px;
+    width: 100%;
+    max-width: none;
+    padding-inline: 8px;
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
@@ -305,7 +306,7 @@ button {
     align-items: center;
     justify-content: center;
     min-height: 52px;
-    padding: 0 17px;
+    padding: 0 10px;
     font-size: 13px;
     font-weight: 700;
     white-space: nowrap;
@@ -1521,6 +1522,14 @@ button {
 ========================================================= */
 
 @media (max-width: 700px) {
+
+    .navigation .site-shell.navigation-inner {
+        width: min(calc(100% - 28px), var(--shell));
+        max-width: var(--shell);
+        padding-inline: 0;
+        flex-direction: column;
+        overflow: visible;
+    }
 
     .site-shell {
         width: min(calc(100% - 28px), var(--shell));
