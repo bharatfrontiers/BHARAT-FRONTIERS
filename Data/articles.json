@@ -8,10 +8,10 @@
     "author": "BHARAT FRONTIERS Editorial Desk",
     "date": "2026-09-20",
     "issue": "2026-09",
-    "featured": true,
+    "featured": false,
     "image": "technology-frontiers.png",
     "summary": "An evidence-led look at the technologies, research ecosystems and industrial capabilities shaping India's next technology frontier.",
-    "status": "published",
+    "status": "archived",
     "sources": [
       {
         "title": "India’s Emerging Technology Ecosystem",
@@ -73,10 +73,10 @@
     "author": "BHARAT FRONTIERS Editorial Desk",
     "date": "2026-09-20",
     "issue": "2026-09",
-    "featured": true,
+    "featured": false,
     "image": "research-next-decade.png",
     "summary": "How research priorities, institutions, talent and infrastructure can shape the next decade of discovery and application.",
-    "status": "published",
+    "status": "archived",
     "sources": [
       {
         "title": "S&T Ecosystem in India",
@@ -141,7 +141,7 @@
     "featured": false,
     "image": "scientific-research.png",
     "summary": "A clear guide to the changing boundaries of scientific research and the tools expanding what researchers can investigate.",
-    "status": "published",
+    "status": "archived",
     "sources": [
       {
         "title": "S&T Ecosystem in India",
@@ -194,7 +194,7 @@
     "featured": false,
     "image": "research-innovation.png",
     "summary": "Understanding the path from research and discovery to prototypes, products, services and measurable public value.",
-    "status": "published",
+    "status": "archived",
     "sources": [
       {
         "title": "Technology Translation, and Innovation Division",
@@ -244,10 +244,10 @@
     "author": "BHARAT FRONTIERS Editorial Desk",
     "date": "2026-09-20",
     "issue": "2026-09",
-    "featured": true,
+    "featured": false,
     "image": "ai-infrastructure.png",
     "summary": "Why AI is increasingly being understood as an infrastructure layer involving data, compute, models, applications, skills and governance.",
-    "status": "published",
+    "status": "archived",
     "sources": [
       {
         "title": "Artificial Intelligence, Research and Innovation",
@@ -297,10 +297,10 @@
     "author": "BHARAT FRONTIERS Editorial Desk",
     "date": "2026-09-20",
     "issue": "2026-09",
-    "featured": true,
+    "featured": false,
     "image": "semiconductors.png",
     "summary": "An accessible examination of semiconductor design, fabrication, packaging, supply chains and industrial capability.",
-    "status": "published",
+    "status": "archived",
     "sources": [
       {
         "title": "India Semiconductor Mission",
@@ -341,7 +341,7 @@
     "featured": false,
     "image": "technology-policy.png",
     "summary": "The policy questions raised when new technologies affect data, competition, safety, infrastructure, innovation and society.",
-    "status": "published",
+    "status": "archived",
     "sources": [
       {
         "title": "Emerging Technologies",
@@ -403,10 +403,10 @@
     "author": "BHARAT FRONTIERS Editorial Desk",
     "date": "2026-09-20",
     "issue": "2026-09",
-    "featured": true,
+    "featured": false,
     "image": "deep-tech-business.png",
     "summary": "How research, intellectual property, capital, startups, manufacturing and markets interact in deep-tech commercialisation.",
-    "status": "published",
+    "status": "archived",
     "sources": [
       {
         "title": "National Deep Tech Startup Policy Framework",
@@ -456,10 +456,10 @@
     "author": "BHARAT FRONTIERS Editorial Desk",
     "date": "2026-09-20",
     "issue": "2026-09",
-    "featured": true,
+    "featured": false,
     "image": "laboratory-to-society.png",
     "summary": "The journey from scientific research to real-world applications across healthcare, energy, agriculture, mobility and public services.",
-    "status": "published",
+    "status": "archived",
     "sources": [
       {
         "title": "Technology Translation, and Innovation Division",
@@ -509,7 +509,7 @@
     "author": "BHARAT FRONTIERS Editorial Desk",
     "date": "2026-09-20",
     "issue": "2026-09",
-    "featured": true,
+    "featured": false,
     "image": "what-is-a-semiconductor.png",
     "summary": "A plain-language explanation of semiconductors, chips, wafers, fabrication and why these technologies matter.",
     "status": "published",
@@ -550,10 +550,10 @@
     "author": "BHARAT FRONTIERS Editorial Desk",
     "date": "2026-09-20",
     "issue": "2026-09",
-    "featured": true,
+    "featured": false,
     "image": "technology-ambition.png",
     "summary": "An evidence-based framework for examining the relationship between policy, funding, research, talent, infrastructure and industry.",
-    "status": "published",
+    "status": "archived",
     "sources": [
       {
         "title": "India’s Emerging Technology Ecosystem",
